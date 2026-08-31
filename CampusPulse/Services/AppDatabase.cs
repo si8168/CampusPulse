@@ -3,8 +3,11 @@ using CampusPulse.Models;
 
 namespace CampusPulse.Services;
 
+// Temporarly disabled
+
 public class AppDatabase
 {
+    /*
     private SQLiteAsyncConnection _database;
     private static readonly string DbPath = Path.Combine(FileSystem.AppDataDirectory, "campuspulse.db3");
 
@@ -68,5 +71,5 @@ public class AppDatabase
             };
             await _database.InsertAsync(adminUser);
         }
-    }
+    } */
 }

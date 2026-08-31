@@ -1,21 +1,22 @@
 using SQLite;
 
 namespace CampusPulse.Models;
+using SQLite;
 
 public class Post
 {
-    [PrimaryKey, AutoIncrement]
-    public int PostId { get; set; }
+	[Table("Posts")]
+	public class Posts
+	{
+		[PrimaryKey, AutoIncrement]
+		public int PostId { get; set; }
+		public int UserId { get; set; }
+    public string ?Title { get; set; }
+		public string ?Content { get; set; }
+		public string ?CategoryId { get; set; }
+    public DateTime CreatedDate { get; set; }
+    public DateTime UpdatedDate { get; set; }
+		public bool IsHidden { get; set; }
+    }
 
-    public int UserId { get; set; }
-
-    public int CategoryId { get; set; }
-
-    public string Title { get; set; } = string.Empty;
-
-    public string Content { get; set; } = string.Empty;
-
-    public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
-
-    public bool IsPinned { get; set; } = false;
 }

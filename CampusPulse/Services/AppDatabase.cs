@@ -1,31 +1,45 @@
-using SQLite;
 using CampusPulse.Models;
+using SQLite;
 
 namespace CampusPulse.Services;
 
-// Temporarly disabled
-
 public class AppDatabase
 {
-    /*
-    private SQLiteAsyncConnection _database;
-    private static readonly string DbPath = Path.Combine(FileSystem.AppDataDirectory, "campuspulse.db3");
+    private static readonly string DbPath =
+        Path.Combine(FileSystem.AppDataDirectory, "campuspulse.db3");
 
-    public AppDatabase()
-    {
-    }
+    private SQLiteAsyncConnection? _database;
 
-    private async Task InitAsync()
+    public async Task<SQLiteAsyncConnection> GetConnectionAsync()
     {
-        if (_database != null)
-            return;
+        if (_database is not null)
+            return _database;
 
         _database = new SQLiteAsyncConnection(DbPath);
 
-        // Create all database tables based on shared models
+        // Foreign keys must be enabled on every SQLite connection.
+        await _database.ExecuteAsync("PRAGMA foreign_keys = ON;");
+
+        // Create the referenced tables before Post.
         await _database.CreateTableAsync<User>();
         await _database.CreateTableAsync<Category>();
-        await _database.CreateTableAsync<Post>();
+        await _database.ExecuteAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "Post"
+            (
+                "PostId" INTEGER PRIMARY KEY AUTOINCREMENT,
+                "UserId" INTEGER NOT NULL,
+                "Title" TEXT NOT NULL,
+                "Content" TEXT NOT NULL,
+                "CategoryId" INTEGER NOT NULL,
+                "CreatedDate" INTEGER NOT NULL,
+                "UpdatedDate" INTEGER NOT NULL,
+                "IsHidden" INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY ("UserId") REFERENCES "User" ("UserId"),
+                FOREIGN KEY ("CategoryId") REFERENCES "Category" ("CategoryId")
+            );
+            """);
+
         await _database.CreateTableAsync<Comment>();
         await _database.CreateTableAsync<Reaction>();
         await _database.CreateTableAsync<Event>();
@@ -33,34 +47,27 @@ public class AppDatabase
         await _database.CreateTableAsync<Report>();
 
         await SeedDefaultDataAsync();
-    }
-
-    public async Task<SQLiteAsyncConnection> GetConnectionAsync()
-    {
-        await InitAsync();
         return _database;
     }
 
     private async Task SeedDefaultDataAsync()
     {
-        // Seed default categories if none exist
-        if (await _database.Table<Category>().CountAsync() == 0)
+        if (await _database!.Table<Category>().CountAsync() == 0)
         {
-            var defaultCategories = new List<Category>
+            await _database.InsertAllAsync(
+            new List<Category>
             {
                 new Category { Name = "General" },
                 new Category { Name = "Academic" },
                 new Category { Name = "Clubs & Societies" },
                 new Category { Name = "Sports" },
                 new Category { Name = "Campus Announcements" }
-            };
-            await _database.InsertAllAsync(defaultCategories);
+            });
         }
 
-        // Seed default Admin user for testing
         if (await _database.Table<User>().CountAsync() == 0)
         {
-            var adminUser = new User
+            await _database.InsertAsync(new User
             {
                 DisplayName = "Campus Admin",
                 Email = "admin@campus.ac.nz",
@@ -68,8 +75,27 @@ public class AppDatabase
                 Role = "Admin",
                 IsActive = true,
                 CreatedDate = DateTime.UtcNow
-            };
-            await _database.InsertAsync(adminUser);
+            });
         }
-    } */
+
+        if (await _database.Table<Post>().CountAsync() == 0)
+        {
+            var adminUser = await _database.Table<User>().FirstOrDefaultAsync(u => u.Role == "Admin");
+            var generalCategory = await _database.Table<Category>().FirstOrDefaultAsync(c => c.Name == "General");
+            if (adminUser != null && generalCategory != null)
+            {
+                await _database.InsertAsync(new Post
+                {
+                    // Will removed once completed
+                    UserId = adminUser.UserId,
+                    Title = "Test post1, length length length length length length length length length length length length length length1",
+                    Content = "Test Post2, length length length length length length length length length length length length length length2",
+                    CategoryId = generalCategory.CategoryId,
+                    CreatedDate = DateTime.UtcNow,
+                    UpdatedDate = DateTime.UtcNow,
+                    IsHidden = false
+                });
+            }
+        }
+    }
 }

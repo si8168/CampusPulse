@@ -1,15 +1,20 @@
 namespace CampusPulse.Models;
+using SQLite;
 
 public class Post : ContentPage
 {
-	public Post()
+	[Table("Posts")]
+	public class Posts
 	{
-		Content = new VerticalStackLayout
-		{
-			Children = {
-				new Label { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, Text = "Welcome to .NET MAUI!"
-				}
-			}
-		};
-	}
+		[PrimaryKey, AutoIncrement]
+		public int PostId { get; set; }
+		public int UserId { get; set; }
+        public string ?Title { get; set; }
+		public string ?Content { get; set; }
+		public string ?CategoryId { get; set; }
+        public DateTime CreatedDate { get; set; }
+        public DateTime UpdatedDate { get; set; }
+		public bool IsHidden { get; set; }
+    }
+
 }

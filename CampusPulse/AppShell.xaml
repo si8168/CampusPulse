@@ -3,12 +3,22 @@
     x:Class="CampusPulse.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:local="clr-namespace:CampusPulse"
+    xmlns:views="clr-namespace:CampusPulse.Views"
     Title="CampusPulse">
 
+    <ShellContent Title="Feed" Route="FeedPage">
+        <ShellContent.ContentTemplate>
+            <DataTemplate>
+                <ContentPage>
+                    <views:FeedPage />
+                </ContentPage>
+            </DataTemplate>
+        </ShellContent.ContentTemplate>
+    </ShellContent>
+
     <ShellContent
-        Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+        Title="My Posts"
+        ContentTemplate="{DataTemplate views:MyPostsPage}"
+        Route="MyPostsPage" />
 
 </Shell>

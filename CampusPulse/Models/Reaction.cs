@@ -1,15 +1,17 @@
+using SQLite;
+
 namespace CampusPulse.Models;
 
-public class Reaction : ContentPage
+public class Reaction
 {
-	public Reaction()
-	{
-		Content = new VerticalStackLayout
-		{
-			Children = {
-				new Label { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, Text = "Welcome to .NET MAUI!"
-				}
-			}
-		};
-	}
+    [PrimaryKey, AutoIncrement]
+    public int ReactionId { get; set; }
+
+    public int PostId { get; set; }
+
+    public int UserId { get; set; }
+
+    public string ReactionType { get; set; } = "Like"; // e.g. "Like", "Heart", "Insightful"
+
+    public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 }

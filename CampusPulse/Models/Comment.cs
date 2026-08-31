@@ -1,15 +1,17 @@
+using SQLite;
+
 namespace CampusPulse.Models;
 
-public class Comment : ContentPage
+public class Comment
 {
-	public Comment()
-	{
-		Content = new VerticalStackLayout
-		{
-			Children = {
-				new Label { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, Text = "Welcome to .NET MAUI!"
-				}
-			}
-		};
-	}
+    [PrimaryKey, AutoIncrement]
+    public int CommentId { get; set; }
+
+    public int PostId { get; set; }
+
+    public int UserId { get; set; }
+
+    public string Content { get; set; } = string.Empty;
+
+    public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 }

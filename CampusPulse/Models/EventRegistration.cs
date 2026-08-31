@@ -1,15 +1,15 @@
+using SQLite;
+
 namespace CampusPulse.Models;
 
-public class EventRegistration : ContentPage
+public class EventRegistration
 {
-	public EventRegistration()
-	{
-		Content = new VerticalStackLayout
-		{
-			Children = {
-				new Label { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, Text = "Welcome to .NET MAUI!"
-				}
-			}
-		};
-	}
+    [PrimaryKey, AutoIncrement]
+    public int RegistrationId { get; set; }
+
+    public int EventId { get; set; }
+
+    public int UserId { get; set; }
+
+    public DateTime RegistrationDate { get; set; } = DateTime.UtcNow;
 }

@@ -1,7 +1,9 @@
+using SQLite;
+
 namespace CampusPulse.Models;
 using SQLite;
 
-public class Post : ContentPage
+public class Post
 {
 	[Table("Posts")]
 	public class Posts
@@ -9,11 +11,11 @@ public class Post : ContentPage
 		[PrimaryKey, AutoIncrement]
 		public int PostId { get; set; }
 		public int UserId { get; set; }
-        public string ?Title { get; set; }
+    public string ?Title { get; set; }
 		public string ?Content { get; set; }
 		public string ?CategoryId { get; set; }
-        public DateTime CreatedDate { get; set; }
-        public DateTime UpdatedDate { get; set; }
+    public DateTime CreatedDate { get; set; }
+    public DateTime UpdatedDate { get; set; }
 		public bool IsHidden { get; set; }
     }
 

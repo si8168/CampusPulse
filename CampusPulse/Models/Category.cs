@@ -1,9 +1,11 @@
+using SQLite;
+
 namespace CampusPulse.Models;
 
-public class Category : ContentPage
+public class Category
 {
-	public Category()
-	{
-		
-	}
+    [PrimaryKey, AutoIncrement]
+    public int CategoryId { get; set; }
+
+    public string Name { get; set; } = string.Empty;
 }

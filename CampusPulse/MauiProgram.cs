@@ -35,6 +35,8 @@ public static class MauiProgram
         builder.Services.AddTransient<CreatePostViewModel>();
         builder.Services.AddTransient<EventsPage>();
         builder.Services.AddTransient<EventsViewModel>();
+        builder.Services.AddTransient<RegisterViewModel>();
+        builder.Services.AddTransient<RegisterPage>();
 
         return builder.Build();
     }

@@ -1,9 +1,12 @@
+using CampusPulse.ViewModels;
+
 namespace CampusPulse.Views;
 
-public partial class FeedPage : ContentView
+public partial class FeedPage : ContentPage
 {
-	public FeedPage()
-	{
-		InitializeComponent();
-	}
+    public FeedPage(FeedViewModel viewModel)
+    {
+        InitializeComponent();
+        BindingContext = viewModel;
+    }
 }

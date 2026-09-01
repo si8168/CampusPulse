@@ -1,19 +1,22 @@
 using System.Collections.ObjectModel;
 using CampusPulse.Models;
-using SQLite;
+using CampusPulse.Services;
 
 namespace CampusPulse.Views;
 
 [QueryProperty(nameof(UserId), "userId")]
 public partial class MyPostsPage : ContentPage
 {
-    public ObservableCollection<Post.Posts> Posts { get; } = [];
+    private readonly AppDatabase _appDatabase;
+
+    public ObservableCollection<Post> Posts { get; } = [];
 
     public int UserId { get; set; }
 
-    public MyPostsPage()
+    public MyPostsPage(AppDatabase appDatabase)
     {
         InitializeComponent();
+        _appDatabase = appDatabase;
         BindingContext = this;
     }
 
@@ -34,12 +37,9 @@ public partial class MyPostsPage : ContentPage
         if (currentUserId <= 0)
             return;
 
-        var databasePath = Path.Combine(FileSystem.AppDataDirectory, "campuspulse.db3");
-        var database = new SQLiteAsyncConnection(databasePath);
+        var database = await _appDatabase.GetConnectionAsync();
 
-        await database.CreateTableAsync<Post.Posts>();
-
-        var posts = await database.Table<Post.Posts>()
+        var posts = await database.Table<Post>()
             .Where(post => post.UserId == currentUserId)
             .OrderByDescending(post => post.CreatedDate)
             .ToListAsync();

@@ -7,6 +7,8 @@ public class Post
     [PrimaryKey, AutoIncrement]
     public int PostId { get; set; }
 
+    public string? SeedKey { get; set; }
+
     public int UserId { get; set; }
 
     public string Title { get; set; } = string.Empty;

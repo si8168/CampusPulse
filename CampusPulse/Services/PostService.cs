@@ -1,15 +1,23 @@
+using CampusPulse.Models;
+
 namespace CampusPulse.Services;
 
-public class PostService : ContentPage
+public class PostService
 {
-	public PostService()
-	{
-		Content = new VerticalStackLayout
-		{
-			Children = {
-				new Label { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, Text = "Welcome to .NET MAUI!"
-				}
-			}
-		};
-	}
+    private readonly AppDatabase _database;
+
+    public PostService(AppDatabase database)
+    {
+        _database = database;
+    }
+
+    public async Task<List<Post>> GetVisiblePostsAsync()
+    {
+        var connection = await _database.GetConnectionAsync();
+
+        return await connection.Table<Post>()
+            .Where(post => post.IsHidden == false)
+            .OrderByDescending(post => post.CreatedDate)
+            .ToListAsync();
+    }
 }

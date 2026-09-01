@@ -1,14 +1,70 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewModels="clr-namespace:CampusPulse.ViewModels"
              x:Class="CampusPulse.Views.FeedPage"
+             x:DataType="viewModels:FeedViewModel"
+             BackgroundColor="{StaticResource OffBlack}"
              Title="Feed">
 
-    <VerticalStackLayout Padding="20">
-        <Label Text="Welcome to CampusPulse Feed!" 
-               FontSize="22" 
-               FontAttributes="Bold" 
-               HorizontalOptions="Center" />
-    </VerticalStackLayout>
+    <Grid Padding="15" RowDefinitions="Auto,*">
+        <CollectionView Grid.Row="1"
+                        Margin="0,10,0,0"
+                        ItemsSource="{Binding Posts}">
+            <CollectionView.EmptyView>
+                <Label Text="No posts to see here. You could be the first!"
+                       TextColor="{StaticResource White}" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="viewModels:FeedPostItemViewModel">
+                    <Border Margin="0,5"
+                            Padding="15"
+                            BackgroundColor="{StaticResource Gray900}"
+                            Stroke="{StaticResource Gray600}"
+                            StrokeThickness="1">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="12" />
+                        </Border.StrokeShape>
+
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{Binding Post.Title}"
+                                   FontSize="18"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource White}" />
+                            <Label Text="{Binding Post.Content}"
+                                   TextColor="{StaticResource White}" />
+                            <Label Text="{Binding Post.CreatedDate, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}"
+                                   FontSize="12"
+                                   TextColor="{StaticResource Gray300}" />
+                            <Label Text="{Binding Post.UpdatedDate, StringFormat='Modified: {0:dd MMM yyyy HH:mm}'}"
+                                   IsVisible="{Binding ShowUpdatedDate}"
+                                   FontSize="12"
+                                   TextColor="{StaticResource Gray300}" />
+
+                            <HorizontalStackLayout Spacing="8">
+                                <Button Text="Edit Post"
+                                        IsVisible="{Binding CanEdit}"
+                                        CommandParameter="{Binding Post.PostId}"
+                                        BackgroundColor="{StaticResource PrimaryDark}"
+                                        TextColor="{StaticResource PrimaryDarkText}"
+                                        Clicked="OnEditPostClicked" />
+                                <Button Text="Delete Post"
+                                        IsVisible="{Binding CanDelete}"
+                                        CommandParameter="{Binding Post.PostId}"
+                                        BackgroundColor="{StaticResource PrimaryDark}"
+                                        TextColor="{StaticResource PrimaryDarkText}"
+                                        Clicked="OnDeletePostClicked" />
+                                <Button Text="Report"
+                                        CommandParameter="{Binding Post.PostId}"
+                                        BackgroundColor="{StaticResource PrimaryDark}"
+                                        TextColor="{StaticResource PrimaryDarkText}"
+                                        Clicked="OnReportPostClicked" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
 
 </ContentPage>

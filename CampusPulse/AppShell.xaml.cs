@@ -11,5 +11,6 @@ public partial class AppShell : Shell
         // Register navigation routes for view models
         Routing.RegisterRoute("//LoginPage", typeof(LoginPage));
         Routing.RegisterRoute("//RegisterPage", typeof(RegisterPage));
+        Routing.RegisterRoute(nameof(PostDetailPage), typeof(PostDetailPage));
     }
 }

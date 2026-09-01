@@ -26,11 +26,21 @@
                             <RoundRectangle CornerRadius="12" />
                         </Border.StrokeShape>
 
-                        <VerticalStackLayout Spacing="8">
-                            <Label Text="{Binding Post.Title}"
-                                   FontSize="18"
-                                   FontAttributes="Bold"
-                                   TextColor="{StaticResource White}" />
+                        <Grid>
+                            <VerticalStackLayout Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="{Binding Post.Title}"
+                                       FontSize="18"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource White}"
+                                       VerticalOptions="Center" />
+                                <Button Grid.Column="1"
+                                        Text="..."
+                                        Padding="0"
+                                        BackgroundColor="Transparent"
+                                        TextColor="{StaticResource White}"
+                                        Clicked="OnPostMenuClicked" />
+                            </Grid>
                             <Label Text="{Binding Post.Content}"
                                    TextColor="{StaticResource White}" />
                             <Label Text="{Binding Post.CreatedDate, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}"
@@ -41,26 +51,42 @@
                                    FontSize="12"
                                    TextColor="{StaticResource Gray300}" />
 
-                            <HorizontalStackLayout Spacing="8">
-                                <Button Text="Edit Post"
-                                        IsVisible="{Binding CanEdit}"
-                                        CommandParameter="{Binding Post.PostId}"
-                                        BackgroundColor="{StaticResource PrimaryDark}"
-                                        TextColor="{StaticResource PrimaryDarkText}"
-                                        Clicked="OnEditPostClicked" />
-                                <Button Text="Delete Post"
-                                        IsVisible="{Binding CanDelete}"
-                                        CommandParameter="{Binding Post.PostId}"
-                                        BackgroundColor="{StaticResource PrimaryDark}"
-                                        TextColor="{StaticResource PrimaryDarkText}"
-                                        Clicked="OnDeletePostClicked" />
-                                <Button Text="Report"
-                                        CommandParameter="{Binding Post.PostId}"
-                                        BackgroundColor="{StaticResource PrimaryDark}"
-                                        TextColor="{StaticResource PrimaryDarkText}"
-                                        Clicked="OnReportPostClicked" />
-                            </HorizontalStackLayout>
-                        </VerticalStackLayout>
+                            <Button Text="View Post"
+                                    CommandParameter="{Binding Post.PostId}"
+                                    HorizontalOptions="Fill"
+                                    BackgroundColor="{StaticResource PrimaryDark}"
+                                    TextColor="{StaticResource PrimaryDarkText}"
+                                    Clicked="OnViewPostClicked" />
+                            </VerticalStackLayout>
+
+                            <Border Margin="0,44,0,0"
+                                    Padding="5"
+                                    WidthRequest="130"
+                                    HorizontalOptions="End"
+                                    VerticalOptions="Start"
+                                    ZIndex="1"
+                                    IsVisible="False"
+                                    BackgroundColor="{StaticResource Gray950}"
+                                    Stroke="{StaticResource Gray600}">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="8" />
+                                </Border.StrokeShape>
+                                <VerticalStackLayout Spacing="4">
+                                    <Button Text="Edit Post"
+                                            IsVisible="{Binding CanEdit}"
+                                            CommandParameter="{Binding Post.PostId}"
+                                            Clicked="OnEditPostClicked" />
+                                    <Button Text="Delete Post"
+                                            IsVisible="{Binding CanDelete}"
+                                            CommandParameter="{Binding Post.PostId}"
+                                            Clicked="OnDeletePostClicked" />
+                                    <Button Text="Report"
+                                            IsVisible="{Binding CanReport}"
+                                            CommandParameter="{Binding Post.PostId}"
+                                            Clicked="OnReportPostClicked" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </Grid>
                     </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>

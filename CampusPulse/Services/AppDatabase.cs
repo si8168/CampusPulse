@@ -77,7 +77,7 @@ public class AppDatabase
 
     private async Task SeedUsersAsync()
     {
-        var seededUsers = new[]
+        var seededUsers = new[] // Add new users here
         {
             new SeedUser(
                 DisplayName: "Admin",
@@ -144,7 +144,7 @@ public class AppDatabase
             .ToDictionary(category => category.Name, StringComparer.OrdinalIgnoreCase);
 
         // These posts are just for testing and will be hidden/removed later
-        var seededPosts = new[]
+        var seededPosts = new[] // Add new posts here
         {
             new SeedPost(
                 Key: "test-post-1",
@@ -160,12 +160,12 @@ public class AppDatabase
                 Key: "test-post-3",
                 Title: "Test post3, length length length length5",
                 Content: "Test Post4, length length length length 6",
-                CategoryName: "General"),
+                CategoryName: "Clubs & Societies"),
             new SeedPost(
                 Key: "test-post-4",
                 Title: "Test post7, length length length length length length length length length length length length length length length length length length length length length length length length length length length length7",
                 Content: "Test Post8, length length length length length length length length length length length length length length length length length length length length length length length length length length length length8",
-                CategoryName: "General")
+                CategoryName: "Campus Announcements")
         };
 
         foreach (var seed in seededPosts)

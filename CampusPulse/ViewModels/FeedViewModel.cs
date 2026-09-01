@@ -31,6 +31,7 @@ public class FeedViewModel
                 post,
                 isOwner,
                 isOwner || isAdmin,
+                !isOwner,
                 isAdmin));
         }
     }
@@ -40,4 +41,5 @@ public record FeedPostItemViewModel(
     Post Post,
     bool CanEdit,
     bool CanDelete,
+    bool CanReport,
     bool ShowUpdatedDate);

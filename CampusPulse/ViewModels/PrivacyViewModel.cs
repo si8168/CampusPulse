@@ -1,15 +1,7 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace CampusPulse.ViewModels;
 
-public class PrivacyViewModel : ContentPage
+public partial class PrivacyViewModel : ObservableObject
 {
-	public PrivacyViewModel()
-	{
-		Content = new VerticalStackLayout
-		{
-			Children = {
-				new Label { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, Text = "Welcome to .NET MAUI!"
-				}
-			}
-		};
-	}
 }

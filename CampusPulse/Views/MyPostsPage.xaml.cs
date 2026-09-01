@@ -4,19 +4,18 @@ using CampusPulse.Services;
 
 namespace CampusPulse.Views;
 
-[QueryProperty(nameof(UserId), "userId")]
 public partial class MyPostsPage : ContentPage
 {
     private readonly AppDatabase _appDatabase;
+    private readonly AuthService _authService;
 
     public ObservableCollection<Post> Posts { get; } = [];
 
-    public int UserId { get; set; }
-
-    public MyPostsPage(AppDatabase appDatabase)
+    public MyPostsPage(AppDatabase appDatabase, AuthService authService)
     {
         InitializeComponent();
         _appDatabase = appDatabase;
+        _authService = authService;
         BindingContext = this;
     }
 
@@ -28,9 +27,7 @@ public partial class MyPostsPage : ContentPage
 
     private async Task LoadPostsAsync()
     {
-        var currentUserId = UserId > 0
-            ? UserId
-            : Preferences.Default.Get("CurrentUserId", 0);
+        var currentUserId = _authService.CurrentUser?.UserId ?? 0;
 
         Posts.Clear();
 

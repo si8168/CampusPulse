@@ -2,7 +2,7 @@ using CampusPulse.ViewModels;
 
 namespace CampusPulse.Views;
 
-public partial class EventDetailPage : ContentView
+public partial class EventDetailPage : ContentPage
 {
 	public EventDetailPage(EventDetailViewModel viewModel)
 	{

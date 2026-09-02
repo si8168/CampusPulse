@@ -1,11 +1,366 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="CampusPulse.Views.AdminDashboardPage">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
-</ContentView>
+
+<ContentPage
+ xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+ xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+ x:Class="CampusPulse.Views.AdminDashboardPage"
+ Title="Admin Dashboard"
+ BackgroundColor="#F5F5F5">
+
+    <Grid
+    RowDefinitions="Auto,*"
+    Padding="0"
+    RowSpacing="0">
+
+        <!-- Header -->
+        <VerticalStackLayout
+        Grid.Row="0"
+        Padding="16,12"
+        Spacing="4"
+        BackgroundColor="White">
+
+            <Label
+            Text="Admin Dashboard"
+            FontSize="24"
+            FontAttributes="Bold"
+            TextColor="#1F1F1F" />
+
+            <Label
+            Text="Moderation Overview"
+            FontSize="13"
+            TextColor="#999999" />
+
+        </VerticalStackLayout>
+
+
+        <!-- Main Content -->
+        <RefreshView
+        Grid.Row="1"
+        Command="{Binding RefreshCommand}"
+        IsRefreshing="{Binding IsLoading}">
+
+            <ScrollView>
+
+                <VerticalStackLayout
+                Padding="16"
+                Spacing="16">
+
+
+                    <!-- Metrics Grid -->
+                    <Grid
+                    ColumnDefinitions="*,*"
+                    RowDefinitions="Auto,Auto"
+                    ColumnSpacing="12"
+                    RowSpacing="12">
+
+
+                        <!-- Total Reports -->
+                        <Border
+                        Grid.Row="0"
+                        Grid.Column="0"
+                        Padding="16"
+                        Stroke="#E0E0E0"
+                        StrokeThickness="1"
+                        BackgroundColor="White">
+
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="8" />
+                            </Border.StrokeShape>
+
+                            <VerticalStackLayout Spacing="8">
+
+                                <Label
+                                Text="📊 Total Reports"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                TextColor="#555555" />
+
+                                <Label
+                                Text="{Binding TotalReports}"
+                                FontSize="24"
+                                FontAttributes="Bold"
+                                TextColor="#007AFF" />
+
+                            </VerticalStackLayout>
+
+                        </Border>
+
+
+                        <!-- Pending Reports -->
+                        <Border
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        Padding="16"
+                        Stroke="#E0E0E0"
+                        StrokeThickness="1"
+                        BackgroundColor="White">
+
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="8" />
+                            </Border.StrokeShape>
+
+                            <VerticalStackLayout Spacing="8">
+
+                                <Label
+                                Text="⏳ Pending"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                TextColor="#555555" />
+
+                                <Label
+                                Text="{Binding PendingReports}"
+                                FontSize="24"
+                                FontAttributes="Bold"
+                                TextColor="#FF9500" />
+
+                            </VerticalStackLayout>
+
+                        </Border>
+
+
+                        <!-- Resolved Reports -->
+                        <Border
+                        Grid.Row="1"
+                        Grid.Column="0"
+                        Padding="16"
+                        Stroke="#E0E0E0"
+                        StrokeThickness="1"
+                        BackgroundColor="White">
+
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="8" />
+                            </Border.StrokeShape>
+
+                            <VerticalStackLayout Spacing="8">
+
+                                <Label
+                                Text="✓ Resolved"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                TextColor="#555555" />
+
+                                <Label
+                                Text="{Binding ResolvedReports}"
+                                FontSize="24"
+                                FontAttributes="Bold"
+                                TextColor="#34C759" />
+
+                            </VerticalStackLayout>
+
+                        </Border>
+
+
+                        <!-- Dismissed Reports -->
+                        <Border
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Padding="16"
+                        Stroke="#E0E0E0"
+                        StrokeThickness="1"
+                        BackgroundColor="White">
+
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="8" />
+                            </Border.StrokeShape>
+
+                            <VerticalStackLayout Spacing="8">
+
+                                <Label
+                                Text="✕ Dismissed"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                TextColor="#555555" />
+
+                                <Label
+                                Text="{Binding DismissedReports}"
+                                FontSize="24"
+                                FontAttributes="Bold"
+                                TextColor="#A2A2A2" />
+
+                            </VerticalStackLayout>
+
+                        </Border>
+
+                    </Grid>
+
+
+                    <!-- Reports by Content Type -->
+                    <Border
+                    Padding="12"
+                    Stroke="#E0E0E0"
+                    StrokeThickness="1"
+                    BackgroundColor="White">
+
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="8" />
+                        </Border.StrokeShape>
+
+                        <VerticalStackLayout Spacing="12">
+
+                            <Label
+                            Text="Reports by Content Type"
+                            FontSize="14"
+                            FontAttributes="Bold"
+                            TextColor="#1F1F1F" />
+
+                            <CollectionView
+                            ItemsSource="{Binding ReportsByContentType}"
+                            SelectionMode="None">
+
+                                <CollectionView.ItemTemplate>
+
+                                    <DataTemplate>
+
+                                        <VerticalStackLayout
+                                        Padding="0,6"
+                                        Spacing="4">
+
+                                            <HorizontalStackLayout
+                                            Spacing="8">
+
+                                                <Label
+                                                Text="{Binding Key}"
+                                                FontSize="13"
+                                                TextColor="#333333"
+                                                WidthRequest="100"
+                                                VerticalOptions="Center" />
+
+                                                <ProgressBar
+                                                Progress="{Binding Value}"
+                                                VerticalOptions="Center" />
+
+                                                <Label
+                                                Text="{Binding Value}"
+                                                FontSize="13"
+                                                FontAttributes="Bold"
+                                                TextColor="#333333"
+                                                WidthRequest="40"
+                                                HorizontalTextAlignment="End"
+                                                VerticalOptions="Center" />
+
+                                            </HorizontalStackLayout>
+
+                                        </VerticalStackLayout>
+
+                                    </DataTemplate>
+
+                                </CollectionView.ItemTemplate>
+
+                            </CollectionView>
+
+                        </VerticalStackLayout>
+
+                    </Border>
+
+
+                    <!-- Top Report Reasons -->
+                    <Border
+                    Padding="12"
+                    Stroke="#E0E0E0"
+                    StrokeThickness="1"
+                    BackgroundColor="White">
+
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="8" />
+                        </Border.StrokeShape>
+
+                        <VerticalStackLayout Spacing="12">
+
+                            <Label
+                            Text="Top Report Reasons"
+                            FontSize="14"
+                            FontAttributes="Bold"
+                            TextColor="#1F1F1F" />
+
+                            <CollectionView
+                            ItemsSource="{Binding TopReportReasons}"
+                            SelectionMode="None">
+
+                                <CollectionView.ItemTemplate>
+
+                                    <DataTemplate>
+
+                                        <VerticalStackLayout
+                                        Padding="0,6"
+                                        Spacing="4">
+
+                                            <Label
+                                            Text="{Binding Key}"
+                                            FontSize="12"
+                                            TextColor="#555555" />
+
+                                            <HorizontalStackLayout
+                                            Spacing="8">
+
+                                                <ProgressBar
+                                                Progress="{Binding Value}"
+                                                VerticalOptions="Center" />
+
+                                                <Label
+                                                Text="{Binding Value, StringFormat='{0} reports'}"
+                                                FontSize="12"
+                                                FontAttributes="Bold"
+                                                TextColor="#333333"
+                                                WidthRequest="80"
+                                                HorizontalTextAlignment="End"
+                                                VerticalOptions="Center" />
+
+                                            </HorizontalStackLayout>
+
+                                        </VerticalStackLayout>
+
+                                    </DataTemplate>
+
+                                </CollectionView.ItemTemplate>
+
+                            </CollectionView>
+
+                        </VerticalStackLayout>
+
+                    </Border>
+
+
+                    <!-- Action Buttons -->
+                    <VerticalStackLayout Spacing="8">
+
+                        <Button
+                        Text="Review Pending Reports"
+                        BackgroundColor="#FF9500"
+                        TextColor="White"
+                        Padding="12"
+                        FontSize="14"
+                        FontAttributes="Bold"
+                        CornerRadius="8"
+                        Command="{Binding NavigateToPendingReportsCommand}" />
+
+                        <Button
+                        Text="View All Reports"
+                        BackgroundColor="#007AFF"
+                        TextColor="White"
+                        Padding="12"
+                        FontSize="14"
+                        FontAttributes="Bold"
+                        CornerRadius="8"
+                        Command="{Binding NavigateToAllReportsCommand}" />
+
+                    </VerticalStackLayout>
+
+                </VerticalStackLayout>
+
+            </ScrollView>
+
+        </RefreshView>
+
+
+        <!-- Loading Indicator -->
+        <ActivityIndicator
+        Grid.Row="1"
+        IsRunning="{Binding IsLoading}"
+        IsVisible="{Binding IsLoading}"
+        Color="#007AFF"
+        VerticalOptions="Center"
+        HorizontalOptions="Center" />
+
+    </Grid>
+
+</ContentPage>

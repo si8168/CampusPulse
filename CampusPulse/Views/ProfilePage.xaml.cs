@@ -1,9 +1,13 @@
+using Microsoft.Maui.Controls;
+using CampusPulse.ViewModels;
+
 namespace CampusPulse.Views;
 
-public partial class ProfilePage : ContentView
+public partial class ProfilePage : ContentPage
 {
-	public ProfilePage()
-	{
-		InitializeComponent();
-	}
+    public ProfilePage(ProfileViewModel viewModel)
+    {
+        InitializeComponent();
+        BindingContext = viewModel;
+    }
 }

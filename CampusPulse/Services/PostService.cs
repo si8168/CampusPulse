@@ -21,6 +21,21 @@ public class PostService
             .ToListAsync();
     }
 
+    public async Task<IReadOnlyDictionary<int, string>> GetAuthorDisplayNamesAsync(
+        IEnumerable<int> userIds)
+    {
+        var requestedUserIds = userIds.ToHashSet();
+        if (requestedUserIds.Count == 0)
+            return new Dictionary<int, string>();
+
+        var connection = await _database.GetConnectionAsync();
+        var users = await connection.Table<User>().ToListAsync();
+
+        return users
+            .Where(user => requestedUserIds.Contains(user.UserId))
+            .ToDictionary(user => user.UserId, user => user.DisplayName);
+    }
+
     public async Task<List<Category>> GetCategoriesAsync()
     {
         var connection = await _database.GetConnectionAsync();

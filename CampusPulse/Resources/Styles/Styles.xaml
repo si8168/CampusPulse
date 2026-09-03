@@ -280,6 +280,29 @@
         </Setter>
     </Style>
 
+    <Style x:Key="DarkSearchBarContainerStyle" TargetType="Border">
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Gray900}" />
+        <Setter Property="Stroke" Value="{StaticResource Gray600}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape">
+            <Setter.Value>
+                <RoundRectangle CornerRadius="12" />
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="DarkSearchBarStyle" TargetType="SearchBar">
+        <Setter Property="TextColor" Value="{StaticResource White}" />
+        <Setter Property="PlaceholderColor" Value="{StaticResource Gray300}" />
+        <Setter Property="CancelButtonColor" Value="{StaticResource PrimaryDark}" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="HeightRequest" Value="48" />
+        <Setter Property="MinimumWidthRequest" Value="44" />
+    </Style>
+
     <Style TargetType="SearchHandler">
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}" />
         <Setter Property="PlaceholderColor" Value="{StaticResource Gray500}" />

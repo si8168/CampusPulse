@@ -7,18 +7,27 @@
              BackgroundColor="{StaticResource OffBlack}"
              Title="Feed">
 
-    <Grid Padding="15" RowDefinitions="Auto,*">
+    <Grid Padding="15" RowDefinitions="Auto,Auto,*">
         <Button Grid.Row="0"
                 Text="Create Post"
                 HorizontalOptions="End"
                 BackgroundColor="{StaticResource PrimaryDark}"
                 TextColor="{StaticResource PrimaryDarkText}"
                 Clicked="OnCreatePostClicked" />
-        <CollectionView Grid.Row="1"
+
+        <Border Grid.Row="1"
+                Margin="0,10,0,0"
+                Style="{StaticResource DarkSearchBarContainerStyle}">
+            <SearchBar Placeholder="Search by title, description, date or user"
+                       Style="{StaticResource DarkSearchBarStyle}"
+                       Text="{Binding SearchText, Mode=TwoWay}" />
+        </Border>
+
+        <CollectionView Grid.Row="2"
                         Margin="0,10,0,0"
                         ItemsSource="{Binding Posts}">
             <CollectionView.EmptyView>
-                <Label Text="No posts to see here. You could be the first!"
+                <Label Text="No posts found."
                        TextColor="{StaticResource White}" />
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
@@ -49,6 +58,9 @@
                             </Grid>
                             <Label Text="{Binding Post.Content}"
                                    TextColor="{StaticResource White}" />
+                            <Label Text="{Binding AuthorDisplayName, StringFormat='Posted by {0}'}"
+                                   FontSize="12"
+                                   TextColor="{StaticResource Gray300}" />
                             <Label Text="{Binding Post.CreatedDate, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}"
                                    FontSize="12"
                                    TextColor="{StaticResource Gray300}" />

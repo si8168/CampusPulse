@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
+using CampusPulse.Helpers;
 using CampusPulse.Models;
 using CampusPulse.Services;
+using CampusPulse.ViewModels;
 
 namespace CampusPulse.Views;
 
@@ -8,8 +10,9 @@ public partial class MyPostsPage : ContentPage
 {
     private readonly AppDatabase _appDatabase;
     private readonly AuthService _authService;
+    private readonly List<PostListItemViewModel> _allPosts = [];
 
-    public ObservableCollection<Post> Posts { get; } = [];
+    public ObservableCollection<PostListItemViewModel> Posts { get; } = [];
 
     public MyPostsPage(AppDatabase appDatabase, AuthService authService)
     {
@@ -27,22 +30,39 @@ public partial class MyPostsPage : ContentPage
 
     private async Task LoadPostsAsync()
     {
-        var currentUserId = _authService.CurrentUser?.UserId ?? 0;
+        var currentUser = _authService.CurrentUser;
 
+        _allPosts.Clear();
         Posts.Clear();
 
-        if (currentUserId <= 0)
+        if (currentUser is null || currentUser.UserId <= 0)
             return;
 
         var database = await _appDatabase.GetConnectionAsync();
 
         var posts = await database.Table<Post>()
-            .Where(post => post.UserId == currentUserId)
+            .Where(post => post.UserId == currentUser.UserId)
             .OrderByDescending(post => post.CreatedDate)
             .ToListAsync();
 
         foreach (var post in posts)
-            Posts.Add(post);
+            _allPosts.Add(new PostListItemViewModel(post, currentUser.DisplayName));
+
+        ApplyFilter(PostSearchBar.Text);
+    }
+
+    private void OnSearchTextChanged(object sender, TextChangedEventArgs e) =>
+        ApplyFilter(e.NewTextValue);
+
+    private void ApplyFilter(string? searchText)
+    {
+        Posts.Clear();
+
+        foreach (var item in _allPosts.Where(item =>
+                     PostSearch.Matches(item.Post, item.AuthorDisplayName, searchText)))
+        {
+            Posts.Add(item);
+        }
     }
 
     private async void OnEditPostClicked(object sender, EventArgs e) =>

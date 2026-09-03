@@ -16,10 +16,15 @@ public class Post
     public string Content { get; set; } = string.Empty;
 
     public int CategoryId { get; set; }
+    public string Category { get; set; } = string.Empty;
 
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 
     public DateTime UpdatedDate { get; set; } = DateTime.UtcNow;
 
     public bool IsHidden { get; set; }
+
+    public int AuthorId { get; set; }
+    public string AuthorName { get; set; } = string.Empty;
+    public bool IsFlagged { get; set; } = false;
 }

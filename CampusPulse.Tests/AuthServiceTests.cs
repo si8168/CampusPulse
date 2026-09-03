@@ -1,0 +1,51 @@
+﻿using Xunit;
+using CampusPulse.Services;
+using CampusPulse.Models;
+using CampusPulse.Helpers;
+
+namespace CampusPulse.Tests
+{
+    public class AuthServiceTests
+    {
+        [Fact]
+        public void PasswordHasher_ShouldGenerateConsistentSha256Hash()
+        {
+            // Arrange (SR-01)
+            string rawPassword = "SecurePassword123!";
+
+            // Act
+            string hash1 = PasswordHasher.HashPassword(rawPassword);
+            string hash2 = PasswordHasher.HashPassword(rawPassword);
+
+            // Assert
+            Assert.NotNull(hash1);
+            Assert.NotEmpty(hash1);
+            Assert.Equal(hash1, hash2);
+            Assert.NotEqual(rawPassword, hash1);
+        }
+
+        [Fact]
+        public void Logout_ShouldNullifyCurrentUserSession()
+        {
+            // Arrange (SR-09)
+            var authService = new AuthService(null!);
+            var testUser = new User
+            {
+                UserId = 1,
+                DisplayName = "Test Student",
+                Email = "student@test.com",
+                Role = "Student"
+            };
+
+            authService.SetCurrentUserForTesting(testUser);
+            Assert.NotNull(authService.CurrentUser);
+
+            // Act
+            authService.Logout();
+
+            // Assert
+            Assert.Null(authService.CurrentUser);
+            Assert.False(authService.IsAdmin);
+        }
+    }
+}

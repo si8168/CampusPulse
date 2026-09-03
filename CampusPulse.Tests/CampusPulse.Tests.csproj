@@ -1,0 +1,44 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+		<TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+		<IsTestProject>true</IsTestProject>
+
+		<!-- Disable MAUI asset processing -->
+		<EnableMauiAssetProcessing>false</EnableMauiAssetProcessing>
+		<ResizetizerIncludeSelf>false</ResizetizerIncludeSelf>
+	</PropertyGroup>
+
+	<!-- Clear MAUI image collection targets before build -->
+	<Target Name="ClearMauiAssetsBeforeBuild" BeforeTargets="ResizetizeImages;_ProcessMauiImages;ProcessMauiImages">
+		<ItemGroup>
+			<MauiIcon Remove="@(MauiIcon)" />
+			<MauiImage Remove="@(MauiImage)" />
+			<MauiSplashScreen Remove="@(MauiSplashScreen)" />
+			<MauiFont Remove="@(MauiFont)" />
+			<MauiAsset Remove="@(MauiAsset)" />
+		</ItemGroup>
+	</Target>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.10.0" />
+		<PackageReference Include="xunit" Version="2.8.1" />
+		<PackageReference Include="xunit.runner.visualstudio" Version="2.8.1">
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+			<PrivateAssets>all</PrivateAssets>
+		</PackageReference>
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Strip MAUI design assets from the project reference -->
+		<ProjectReference Include="..\CampusPulse\CampusPulse.csproj">
+			<GlobalPropertiesToRemove>EnableMauiAssetProcessing</GlobalPropertiesToRemove>
+			<ExcludeAssets>contentFiles</ExcludeAssets>
+		</ProjectReference>
+	</ItemGroup>
+
+</Project>

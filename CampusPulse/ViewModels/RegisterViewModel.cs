@@ -40,7 +40,7 @@ public partial class RegisterViewModel : ObservableObject
         }
 
         IsBusy = true;
-        var (success, message) = await _authService.RegisterAsync(DisplayName, Email, Password);
+        (bool success, string message) = await _authService.RegisterAsync(DisplayName, Email, Password);
         IsBusy = false;
 
         if (success)

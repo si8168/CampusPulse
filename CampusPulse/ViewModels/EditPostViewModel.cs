@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CampusPulse.Helpers;
 using CampusPulse.Services;
 
 namespace CampusPulse.ViewModels;
@@ -131,6 +132,12 @@ public partial class EditPostViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(description))
         {
             ErrorMessage = "Enter a description for the post.";
+            return;
+        }
+
+        if (ContentModeration.ContainsFilteredLanguage(title, description))
+        {
+            ErrorMessage = ContentModeration.PostRejectedMessage;
             return;
         }
 

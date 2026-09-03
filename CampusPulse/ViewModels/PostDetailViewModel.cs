@@ -17,6 +17,7 @@ public partial class PostDetailViewModel : ObservableObject
     private string _errorMessage = string.Empty;
     private int _likeCount;
     private int _commentCount;
+    private int _currentUserCommentCount;
     private bool _isLikedByCurrentUser;
     private bool _isLoaded;
     private bool _isBusy = true;
@@ -74,6 +75,21 @@ public partial class PostDetailViewModel : ObservableObject
         private set => SetProperty(ref _commentCount, value);
     }
 
+    public int CurrentUserCommentCount
+    {
+        get => _currentUserCommentCount;
+        private set
+        {
+            if (!SetProperty(ref _currentUserCommentCount, value))
+                return;
+
+            OnPropertyChanged(nameof(IsCommentLimitReached));
+            OnPropertyChanged(nameof(CanWriteComment));
+            OnPropertyChanged(nameof(CanSubmitComment));
+            OnPropertyChanged(nameof(CommentAllowanceText));
+        }
+    }
+
     public bool IsLikedByCurrentUser
     {
         get => _isLikedByCurrentUser;
@@ -89,7 +105,9 @@ public partial class PostDetailViewModel : ObservableObject
                 return;
 
             OnPropertyChanged(nameof(CanInteract));
+            OnPropertyChanged(nameof(CanWriteComment));
             OnPropertyChanged(nameof(CanSubmitComment));
+            OnPropertyChanged(nameof(ShowCommentAllowance));
         }
     }
 
@@ -102,11 +120,14 @@ public partial class PostDetailViewModel : ObservableObject
                 return;
 
             OnPropertyChanged(nameof(CanInteract));
+            OnPropertyChanged(nameof(CanWriteComment));
             OnPropertyChanged(nameof(CanSubmitComment));
         }
     }
 
     public int MaximumCommentLength => Comment.MaximumContentLength;
+
+    public int StudentCommentLimit => Comment.StudentLimitPerPost;
 
     public string CommentCharacterCount =>
         $"{NewComment.Length}/{MaximumCommentLength}";
@@ -125,8 +146,21 @@ public partial class PostDetailViewModel : ObservableObject
 
     public bool CanInteract => IsLoaded && !IsBusy;
 
+    public bool IsCommentLimitApplicable => !_authService.IsAdmin;
+
+    public bool IsCommentLimitReached =>
+        IsCommentLimitApplicable && CurrentUserCommentCount >= StudentCommentLimit;
+
+    public bool CanWriteComment => CanInteract && !IsCommentLimitReached;
+
+    public bool ShowCommentAllowance => IsLoaded && IsCommentLimitApplicable;
+
+    public string CommentAllowanceText => IsCommentLimitReached
+        ? $"You have reached the limit of {StudentCommentLimit} comments on this post."
+        : $"You have used {CurrentUserCommentCount} of {StudentCommentLimit} comments on this post.";
+
     public bool CanSubmitComment =>
-        CanInteract && !string.IsNullOrWhiteSpace(NewComment);
+        CanWriteComment && !string.IsNullOrWhiteSpace(NewComment);
 
     public bool CanEdit =>
         Post is not null && Post.UserId == _authService.CurrentUser?.UserId;
@@ -191,9 +225,12 @@ public partial class PostDetailViewModel : ObservableObject
                 Comments.Add(new PostCommentItemViewModel(
                     comment.Comment,
                     comment.AuthorDisplayName,
-                    comment.Comment.UserId == currentUser?.UserId));
+                    comment.Comment.UserId == currentUser?.UserId,
+                    currentUser is not null && comment.Comment.UserId != currentUser.UserId));
             }
 
+            CurrentUserCommentCount = comments.Count(comment =>
+                comment.Comment.UserId == currentUser?.UserId);
             NotifyCommentCollectionChanged();
             IsLoaded = true;
         }
@@ -276,8 +313,10 @@ public partial class PostDetailViewModel : ObservableObject
             Comments.Add(new PostCommentItemViewModel(
                 result.Comment.Comment,
                 result.Comment.AuthorDisplayName,
-                true));
+                true,
+                false));
             CommentCount++;
+            CurrentUserCommentCount++;
             NewComment = string.Empty;
             OnPropertyChanged(nameof(CommentCountText));
             NotifyCommentCollectionChanged();
@@ -381,6 +420,7 @@ public partial class PostDetailViewModel : ObservableObject
 
             Comments.Remove(comment);
             CommentCount = Comments.Count;
+            CurrentUserCommentCount = Math.Max(0, CurrentUserCommentCount - 1);
             OnPropertyChanged(nameof(CommentCountText));
             NotifyCommentCollectionChanged();
             return true;
@@ -436,6 +476,8 @@ public sealed class PostCommentItemViewModel : ObservableObject
 
     public bool CanModify { get; }
 
+    public bool CanReport { get; }
+
     public string Content => Comment.Content;
 
     public int MaximumCommentLength => Comment.MaximumContentLength;
@@ -482,11 +524,13 @@ public sealed class PostCommentItemViewModel : ObservableObject
     public PostCommentItemViewModel(
         Comment comment,
         string authorDisplayName,
-        bool canModify)
+        bool canModify,
+        bool canReport)
     {
         Comment = comment;
         AuthorDisplayName = authorDisplayName;
         CanModify = canModify;
+        CanReport = canReport;
         _draftContent = comment.Content;
     }
 

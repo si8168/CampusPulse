@@ -1,3 +1,4 @@
+using CampusPulse.Helpers;
 using CampusPulse.Models;
 
 namespace CampusPulse.Services;
@@ -161,6 +162,9 @@ public class PostService
         if (cleanedContent.Length > Comment.MaximumContentLength)
             return (null, $"Comments can be up to {Comment.MaximumContentLength} characters.");
 
+        if (ContentModeration.ContainsFilteredLanguage(cleanedContent))
+            return (null, ContentModeration.CommentRejectedMessage);
+
         var connection = await _database.GetConnectionAsync();
         var post = await connection.FindAsync<Post>(postId);
         var user = await connection.FindAsync<User>(userId);
@@ -170,6 +174,22 @@ public class PostService
 
         if (user is null || !user.IsActive)
             return (null, "Sign in with an active account to comment.");
+
+        var isAdmin = string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase);
+        if (!isAdmin)
+        {
+            var existingCommentCount = await connection.Table<Comment>()
+                .Where(comment =>
+                    comment.PostId == postId && comment.UserId == userId)
+                .CountAsync();
+
+            if (existingCommentCount >= Comment.StudentLimitPerPost)
+            {
+                return (
+                    null,
+                    $"Students can add up to {Comment.StudentLimitPerPost} comments to each post.");
+            }
+        }
 
         var comment = new Comment
         {
@@ -196,6 +216,9 @@ public class PostService
 
         if (cleanedContent.Length > Comment.MaximumContentLength)
             return (null, $"Comments can be up to {Comment.MaximumContentLength} characters.");
+
+        if (ContentModeration.ContainsFilteredLanguage(cleanedContent))
+            return (null, ContentModeration.CommentRejectedMessage);
 
         var connection = await _database.GetConnectionAsync();
         var user = await connection.FindAsync<User>(userId);
@@ -265,6 +288,9 @@ public class PostService
         string content,
         int categoryId)
     {
+        if (ContentModeration.ContainsFilteredLanguage(title, content))
+            return false;
+
         var connection = await _database.GetConnectionAsync();
         var now = DateTime.UtcNow;
         var post = new Post
@@ -296,6 +322,9 @@ public class PostService
         string content,
         DateTime updatedDate)
     {
+        if (ContentModeration.ContainsFilteredLanguage(title, content))
+            return false;
+
         var connection = await _database.GetConnectionAsync();
         var post = await connection.Table<Post>()
             .FirstOrDefaultAsync(existing =>
@@ -339,6 +368,19 @@ public class PostService
 
         await connection.RunInTransactionAsync(database =>
         {
+            database.Execute(
+                """
+                DELETE FROM "Report"
+                WHERE "TargetType" = ?
+                  AND "TargetId" IN
+                  (
+                      SELECT "CommentId"
+                      FROM "Comment"
+                      WHERE "PostId" = ?
+                  )
+                """,
+                Report.CommentTargetType,
+                post.PostId);
             database.Execute("DELETE FROM \"Comment\" WHERE \"PostId\" = ?", post.PostId);
             database.Execute("DELETE FROM \"Reaction\" WHERE \"PostId\" = ?", post.PostId);
             database.Execute(

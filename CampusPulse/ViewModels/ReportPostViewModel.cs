@@ -9,32 +9,87 @@ public partial class ReportPostViewModel : ObservableObject
 {
     private readonly ModerationService _moderationService;
     private readonly AuthService _authService;
-    private int _postId;
-    private string _postTitle = string.Empty;
-    private string _postDescription = string.Empty;
-    private string _postAuthor = string.Empty;
+    private int _targetId;
+    private string _targetType = Report.PostTargetType;
+    private string _pageTitle = "Report Post";
+    private string _heading = "Report post";
+    private string _introText = "Tell the moderation team why this post should be reviewed.";
+    private string _targetSectionTitle = "Post being reported";
+    private string _targetTitle = string.Empty;
+    private string _targetDescription = string.Empty;
+    private string _targetAuthor = string.Empty;
+    private string _authorLine = string.Empty;
+    private string _reasonPlaceholder = "Describe why this post should be reviewed";
     private string _reporterName = string.Empty;
     private string _reason = string.Empty;
     private string _errorMessage = string.Empty;
     private bool _isLoaded;
     private bool _isBusy = true;
 
-    public string PostTitle
+    public int TargetId
     {
-        get => _postTitle;
-        private set => SetProperty(ref _postTitle, value);
+        get => _targetId;
+        private set => SetProperty(ref _targetId, value);
     }
 
-    public string PostDescription
+    public string TargetType
     {
-        get => _postDescription;
-        private set => SetProperty(ref _postDescription, value);
+        get => _targetType;
+        private set => SetProperty(ref _targetType, value);
     }
 
-    public string PostAuthor
+    public string PageTitle
     {
-        get => _postAuthor;
-        private set => SetProperty(ref _postAuthor, value);
+        get => _pageTitle;
+        private set => SetProperty(ref _pageTitle, value);
+    }
+
+    public string Heading
+    {
+        get => _heading;
+        private set => SetProperty(ref _heading, value);
+    }
+
+    public string IntroText
+    {
+        get => _introText;
+        private set => SetProperty(ref _introText, value);
+    }
+
+    public string TargetSectionTitle
+    {
+        get => _targetSectionTitle;
+        private set => SetProperty(ref _targetSectionTitle, value);
+    }
+
+    public string TargetTitle
+    {
+        get => _targetTitle;
+        private set => SetProperty(ref _targetTitle, value);
+    }
+
+    public string TargetDescription
+    {
+        get => _targetDescription;
+        private set => SetProperty(ref _targetDescription, value);
+    }
+
+    public string TargetAuthor
+    {
+        get => _targetAuthor;
+        private set => SetProperty(ref _targetAuthor, value);
+    }
+
+    public string AuthorLine
+    {
+        get => _authorLine;
+        private set => SetProperty(ref _authorLine, value);
+    }
+
+    public string ReasonPlaceholder
+    {
+        get => _reasonPlaceholder;
+        private set => SetProperty(ref _reasonPlaceholder, value);
     }
 
     public string ReporterName
@@ -83,17 +138,15 @@ public partial class ReportPostViewModel : ObservableObject
         }
     }
 
-    public string TargetType => Report.PostTargetType;
-
     public string Status => Report.PendingStatus;
-
-    public int TargetId => _postId;
 
     public string ReasonCharacterCount => $"{Reason.Length}/{Report.MaximumReasonLength}";
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     public bool CanInteract => IsLoaded && !IsBusy;
+
+    private bool IsCommentReport => TargetType == Report.CommentTargetType;
 
     public ReportPostViewModel(
         ModerationService moderationService,
@@ -105,22 +158,31 @@ public partial class ReportPostViewModel : ObservableObject
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
-        if (!query.TryGetValue("postId", out var value) ||
-            !int.TryParse(value?.ToString(), out var postId) ||
-            postId <= 0)
+        if (TryGetPositiveId(query, "commentId", out var commentId))
         {
-            _ = RejectNavigationAsync("That post could not be found.");
+            TargetType = Report.CommentTargetType;
+            TargetId = commentId;
+            SetCommentPresentation();
+            _ = LoadAsync();
             return;
         }
 
-        _postId = postId;
-        OnPropertyChanged(nameof(TargetId));
-        _ = LoadAsync();
+        if (TryGetPositiveId(query, "postId", out var postId))
+        {
+            TargetType = Report.PostTargetType;
+            TargetId = postId;
+            SetPostPresentation();
+            _ = LoadAsync();
+            return;
+        }
+
+        _ = RejectNavigationAsync("That item could not be found.");
     }
 
     private async Task LoadAsync()
     {
         IsBusy = true;
+        IsLoaded = false;
         ErrorMessage = string.Empty;
 
         try
@@ -128,25 +190,49 @@ public partial class ReportPostViewModel : ObservableObject
             var currentUserId = _authService.CurrentUser?.UserId ?? 0;
             if (currentUserId <= 0)
             {
-                await RejectNavigationAsync("You must be signed in to report a post.");
+                await RejectNavigationAsync("You must be signed in to submit a report.");
                 return;
             }
 
-            var context = await _moderationService.GetPostReportContextAsync(
-                _postId,
-                currentUserId);
-
-            if (context is null)
+            if (IsCommentReport)
             {
-                await RejectNavigationAsync(
-                    "This post is unavailable or belongs to your account.");
-                return;
+                var context = await _moderationService.GetCommentReportContextAsync(
+                    TargetId,
+                    currentUserId);
+
+                if (context is null)
+                {
+                    await RejectNavigationAsync(
+                        "This comment is unavailable or belongs to your account.");
+                    return;
+                }
+
+                TargetTitle = $"Comment on {context.Post.Title}";
+                TargetDescription = context.Comment.Content;
+                TargetAuthor = context.AuthorDisplayName;
+                AuthorLine = $"Comment by {context.AuthorDisplayName}";
+                ReporterName = context.ReporterDisplayName;
+            }
+            else
+            {
+                var context = await _moderationService.GetPostReportContextAsync(
+                    TargetId,
+                    currentUserId);
+
+                if (context is null)
+                {
+                    await RejectNavigationAsync(
+                        "This post is unavailable or belongs to your account.");
+                    return;
+                }
+
+                TargetTitle = context.Post.Title;
+                TargetDescription = context.Post.Content;
+                TargetAuthor = context.AuthorDisplayName;
+                AuthorLine = $"Posted by {context.AuthorDisplayName}";
+                ReporterName = context.ReporterDisplayName;
             }
 
-            PostTitle = context.Post.Title;
-            PostDescription = context.Post.Content;
-            PostAuthor = context.AuthorDisplayName;
-            ReporterName = context.ReporterDisplayName;
             IsLoaded = true;
         }
         catch (Exception)
@@ -168,7 +254,7 @@ public partial class ReportPostViewModel : ObservableObject
         var reason = Reason.Trim();
         if (string.IsNullOrWhiteSpace(reason))
         {
-            ErrorMessage = "Enter a reason for reporting this post.";
+            ErrorMessage = $"Enter a reason for reporting this {(IsCommentReport ? "comment" : "post")}.";
             return;
         }
 
@@ -178,12 +264,21 @@ public partial class ReportPostViewModel : ObservableObject
         try
         {
             var currentUserId = _authService.CurrentUser?.UserId ?? 0;
-            (bool Success, string Message) result = currentUserId > 0
-                ? await _moderationService.SubmitPostReportAsync(
-                    _postId,
+            if (currentUserId <= 0)
+            {
+                ErrorMessage = "You must be signed in to submit a report.";
+                return;
+            }
+
+            var result = IsCommentReport
+                ? await _moderationService.SubmitCommentReportAsync(
+                    TargetId,
                     currentUserId,
                     reason)
-                : (false, "You must be signed in to report a post.");
+                : await _moderationService.SubmitPostReportAsync(
+                    TargetId,
+                    currentUserId,
+                    reason);
 
             if (!result.Success)
             {
@@ -211,9 +306,38 @@ public partial class ReportPostViewModel : ObservableObject
             await Shell.Current.GoToAsync("..");
     }
 
-    private static async Task RejectNavigationAsync(string message)
+    private void SetPostPresentation()
     {
-        await Shell.Current.DisplayAlert("Unable to Report Post", message, "OK");
+        PageTitle = "Report Post";
+        Heading = "Report post";
+        IntroText = "Tell the moderation team why this post should be reviewed.";
+        TargetSectionTitle = "Post being reported";
+        ReasonPlaceholder = "Describe why this post should be reviewed";
+    }
+
+    private void SetCommentPresentation()
+    {
+        PageTitle = "Report Comment";
+        Heading = "Report comment";
+        IntroText = "Tell the moderation team why this comment should be reviewed.";
+        TargetSectionTitle = "Comment being reported";
+        ReasonPlaceholder = "Describe why this comment should be reviewed";
+    }
+
+    private async Task RejectNavigationAsync(string message)
+    {
+        await Shell.Current.DisplayAlert($"Unable to {PageTitle}", message, "OK");
         await Shell.Current.GoToAsync("..");
+    }
+
+    private static bool TryGetPositiveId(
+        IDictionary<string, object> query,
+        string key,
+        out int id)
+    {
+        id = 0;
+        return query.TryGetValue(key, out var value) &&
+               int.TryParse(value?.ToString(), out id) &&
+               id > 0;
     }
 }

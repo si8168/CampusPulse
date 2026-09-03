@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using CampusPulse.Helpers;
 using CampusPulse.Models;
 using CampusPulse.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -134,6 +135,12 @@ public partial class CreatePostViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(description))
         {
             ErrorMessage = "Enter a description for the post.";
+            return;
+        }
+
+        if (ContentModeration.ContainsFilteredLanguage(title, description))
+        {
+            ErrorMessage = ContentModeration.PostRejectedMessage;
             return;
         }
 

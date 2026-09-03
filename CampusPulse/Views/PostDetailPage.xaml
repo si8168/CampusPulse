@@ -161,6 +161,15 @@
                                                 TextColor="{StaticResource White}"
                                                 Clicked="OnDeleteCommentClicked" />
                                     </HorizontalStackLayout>
+
+                                    <Button Text="Report"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding CanReport}"
+                                            HorizontalOptions="End"
+                                            Padding="12,4"
+                                            BackgroundColor="#B3261E"
+                                            TextColor="{StaticResource White}"
+                                            Clicked="OnReportCommentClicked" />
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>
@@ -188,9 +197,13 @@
                                 PlaceholderColor="{StaticResource Gray300}"
                                 TextColor="{StaticResource White}"
                                 BackgroundColor="{StaticResource Gray950}"
-                                IsEnabled="{Binding CanInteract}" />
+                                IsEnabled="{Binding CanWriteComment}" />
                         <Label Text="{Binding CommentCharacterCount}"
                                HorizontalOptions="End"
+                               FontSize="12"
+                               TextColor="{StaticResource Gray300}" />
+                        <Label Text="{Binding CommentAllowanceText}"
+                               IsVisible="{Binding ShowCommentAllowance}"
                                FontSize="12"
                                TextColor="{StaticResource Gray300}" />
                         <Button Text="Post Comment"

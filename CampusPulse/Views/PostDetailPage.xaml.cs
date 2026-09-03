@@ -61,6 +61,16 @@ public partial class PostDetailPage : ContentPage, IQueryAttributable
             await _viewModel.DeleteCommentAsync(comment);
     }
 
+    private async void OnReportCommentClicked(object sender, EventArgs e)
+    {
+        var comment = GetComment(sender);
+        if (comment is not null && comment.CanReport)
+        {
+            await Shell.Current.GoToAsync(
+                $"{nameof(ReportPostPage)}?commentId={comment.Comment.CommentId}");
+        }
+    }
+
     private static PostCommentItemViewModel? GetComment(object sender) =>
         sender is Button { CommandParameter: PostCommentItemViewModel comment }
             ? comment

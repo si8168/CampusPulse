@@ -6,17 +6,17 @@
              x:Class="CampusPulse.Views.ReportPostPage"
              x:DataType="viewModels:ReportPostViewModel"
              BackgroundColor="{StaticResource OffBlack}"
-             Title="Report Post">
+             Title="{Binding PageTitle}">
     <Grid>
         <ScrollView IsVisible="{Binding IsLoaded}">
             <VerticalStackLayout Padding="20"
                                  Spacing="18">
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="Report post"
+                    <Label Text="{Binding Heading}"
                            FontSize="28"
                            FontAttributes="Bold"
                            TextColor="{StaticResource White}" />
-                    <Label Text="Tell the moderation team why this post should be reviewed."
+                    <Label Text="{Binding IntroText}"
                            TextColor="{StaticResource Gray300}" />
                 </VerticalStackLayout>
 
@@ -28,18 +28,18 @@
                         <RoundRectangle CornerRadius="12" />
                     </Border.StrokeShape>
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="Post being reported"
+                        <Label Text="{Binding TargetSectionTitle}"
                                FontSize="12"
                                FontAttributes="Bold"
                                TextColor="{StaticResource PrimaryDark}" />
-                        <Label Text="{Binding PostTitle}"
+                        <Label Text="{Binding TargetTitle}"
                                FontSize="20"
                                FontAttributes="Bold"
                                TextColor="{StaticResource White}" />
-                        <Label Text="{Binding PostAuthor, StringFormat='Posted by {0}'}"
+                        <Label Text="{Binding AuthorLine}"
                                FontSize="12"
                                TextColor="{StaticResource Gray300}" />
-                        <Label Text="{Binding PostDescription}"
+                        <Label Text="{Binding TargetDescription}"
                                MaxLines="4"
                                LineBreakMode="TailTruncation"
                                TextColor="{StaticResource Gray100}" />
@@ -72,7 +72,7 @@
                                    TextColor="{StaticResource Gray300}" />
                             <Label Grid.Row="1"
                                    Grid.Column="1"
-                                   Text="{Binding PostAuthor}"
+                                   Text="{Binding TargetAuthor}"
                                    TextColor="{StaticResource White}" />
 
                             <Label Grid.Row="2"
@@ -106,7 +106,7 @@
                         <Editor Text="{Binding Reason, Mode=TwoWay}"
                                 TextColor="{StaticResource White}"
                                 PlaceholderColor="{StaticResource Gray400}"
-                                Placeholder="Describe why this post should be reviewed"
+                                Placeholder="{Binding ReasonPlaceholder}"
                                 AutoSize="TextChanges"
                                 MinimumHeightRequest="150"
                                 MaxLength="{x:Static models:Report.MaximumReasonLength}"

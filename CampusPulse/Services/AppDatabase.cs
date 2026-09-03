@@ -51,6 +51,8 @@ public class AppDatabase
         await _database.ExecuteAsync(
             "CREATE INDEX IF NOT EXISTS \"IX_Comment_PostId\" ON \"Comment\" (\"PostId\");");
         await _database.ExecuteAsync(
+            "CREATE INDEX IF NOT EXISTS \"IX_Comment_Post_User\" ON \"Comment\" (\"PostId\", \"UserId\");");
+        await _database.ExecuteAsync(
             "CREATE INDEX IF NOT EXISTS \"IX_Reaction_PostId\" ON \"Reaction\" (\"PostId\");");
         await _database.ExecuteAsync(
             """
@@ -70,6 +72,8 @@ public class AppDatabase
         await _database.CreateTableAsync<Event>();
         await _database.CreateTableAsync<EventRegistration>();
         await _database.CreateTableAsync<Report>();
+        await _database.ExecuteAsync(
+            "CREATE INDEX IF NOT EXISTS \"IX_Report_Target\" ON \"Report\" (\"TargetType\", \"TargetId\");");
 
         await SeedDefaultDataAsync();
         return _database;

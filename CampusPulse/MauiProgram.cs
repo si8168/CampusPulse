@@ -2,6 +2,9 @@
 using CampusPulse.Views;
 using CampusPulse.ViewModels;
 
+using CampusPulse.Controls;
+using Microsoft.Maui.Handlers;
+
 namespace CampusPulse;
 
 public static class MauiProgram
@@ -15,6 +18,14 @@ public static class MauiProgram
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+            });
+
+        SearchBarHandler.Mapper.AppendToMapping(
+            nameof(DarkSearchBar),
+            (handler, view) =>
+            {
+                if (view is DarkSearchBar && handler is SearchBarHandler searchBarHandler)
+                    DarkSearchBar.ApplySearchIconColor(searchBarHandler);
             });
 
         // Register Database Singleton

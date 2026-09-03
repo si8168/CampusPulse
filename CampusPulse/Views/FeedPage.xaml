@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:CampusPulse.Controls"
              xmlns:viewModels="clr-namespace:CampusPulse.ViewModels"
              x:Class="CampusPulse.Views.FeedPage"
              x:DataType="viewModels:FeedViewModel"
@@ -18,9 +19,9 @@
         <Border Grid.Row="1"
                 Margin="0,10,0,0"
                 Style="{StaticResource DarkSearchBarContainerStyle}">
-            <SearchBar Placeholder="Search by title, description, date or user"
-                       Style="{StaticResource DarkSearchBarStyle}"
-                       Text="{Binding SearchText, Mode=TwoWay}" />
+            <controls:DarkSearchBar Placeholder="Search by title, description, date or user"
+                                    Style="{StaticResource DarkSearchBarStyle}"
+                                    Text="{Binding SearchText, Mode=TwoWay}" />
         </Border>
 
         <CollectionView Grid.Row="2"

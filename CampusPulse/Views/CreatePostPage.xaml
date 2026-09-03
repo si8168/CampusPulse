@@ -1,11 +1,106 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="CampusPulse.Views.CreatePostPage">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
-</ContentView>
+             xmlns:models="clr-namespace:CampusPulse.Models"
+             xmlns:viewModels="clr-namespace:CampusPulse.ViewModels"
+             x:Class="CampusPulse.Views.CreatePostPage"
+             x:DataType="viewModels:CreatePostViewModel"
+             BackgroundColor="{StaticResource OffBlack}"
+             Title="Create Post">
+    <Grid>
+        <ScrollView IsVisible="{Binding IsLoaded}">
+            <VerticalStackLayout Padding="20"
+                                 Spacing="18">
+                <Label Text="Create post"
+                       FontSize="28"
+                       FontAttributes="Bold"
+                       TextColor="{StaticResource White}" />
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Title"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource White}" />
+                    <Border Padding="10,2"
+                            BackgroundColor="{StaticResource Gray900}"
+                            Stroke="{StaticResource Gray600}">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="8" />
+                        </Border.StrokeShape>
+                        <Entry Text="{Binding Title, Mode=TwoWay}"
+                               TextColor="{StaticResource White}"
+                               Placeholder="Post title"
+                               IsEnabled="{Binding CanInteract}"
+                               ReturnType="Next" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Description"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource White}" />
+                    <Border Padding="10,4"
+                            BackgroundColor="{StaticResource Gray900}"
+                            Stroke="{StaticResource Gray600}">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="8" />
+                        </Border.StrokeShape>
+                        <Editor Text="{Binding Description, Mode=TwoWay}"
+                                TextColor="{StaticResource White}"
+                                Placeholder="What would you like to share?"
+                                AutoSize="TextChanges"
+                                MinimumHeightRequest="160"
+                                IsEnabled="{Binding CanInteract}" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Category"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource White}" />
+                    <Border Padding="10,2"
+                            BackgroundColor="{StaticResource Gray900}"
+                            Stroke="{StaticResource Gray600}">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="8" />
+                        </Border.StrokeShape>
+                        <Picker Title="Select a category"
+                                TextColor="{StaticResource White}"
+                                ItemsSource="{Binding Categories}"
+                                SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                                IsEnabled="{Binding CanInteract}">
+                            <Picker.ItemDisplayBinding>
+                                <Binding Path="Name"
+                                         x:DataType="models:Category" />
+                            </Picker.ItemDisplayBinding>
+                        </Picker>
+                    </Border>
+                </VerticalStackLayout>
+
+                <Label Text="{Binding ErrorMessage}"
+                       IsVisible="{Binding HasError}"
+                       TextColor="#FF8A80"
+                       FontAttributes="Bold" />
+
+                <Grid ColumnDefinitions="*,*"
+                      ColumnSpacing="12">
+                    <Button Text="Save Post"
+                            Command="{Binding SavePostCommand}"
+                            IsEnabled="{Binding CanInteract}"
+                            BackgroundColor="{StaticResource PrimaryDark}"
+                            TextColor="{StaticResource PrimaryDarkText}" />
+                    <Button Grid.Column="1"
+                            Text="Cancel"
+                            Command="{Binding CancelCommand}"
+                            IsEnabled="{Binding CanInteract}"
+                            BackgroundColor="{StaticResource Gray600}"
+                            TextColor="{StaticResource White}" />
+                </Grid>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ActivityIndicator IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

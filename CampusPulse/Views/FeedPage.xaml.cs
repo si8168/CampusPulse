@@ -24,7 +24,10 @@ public partial class FeedPage : ContentPage
     }
 
     private async void OnEditPostClicked(object sender, EventArgs e) =>
-        await NavigateToPostPageAsync(sender, "EditPostPage");
+        await NavigateToPostPageAsync(sender, nameof(EditPostPage));
+
+    private async void OnCreatePostClicked(object sender, EventArgs e) =>
+        await Shell.Current.GoToAsync(nameof(CreatePostPage));
 
     private static void OnPostMenuClicked(object sender, EventArgs e)
     {

@@ -4,6 +4,13 @@ namespace CampusPulse.Models;
 
 public class Post
 {
+    public Post()
+    {
+        var now = DateTime.UtcNow;
+        CreatedDate = now;
+        UpdatedDate = now;
+    }
+
     [PrimaryKey, AutoIncrement]
     public int PostId { get; set; }
 
@@ -17,9 +24,9 @@ public class Post
 
     public int CategoryId { get; set; }
 
-    public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedDate { get; set; }
 
-    public DateTime UpdatedDate { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedDate { get; set; }
 
     public bool IsHidden { get; set; }
 }

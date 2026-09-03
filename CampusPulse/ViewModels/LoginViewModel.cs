@@ -28,7 +28,7 @@ public partial class LoginViewModel : ObservableObject
         if (IsBusy) return;
 
         IsBusy = true;
-        var (success, message) = await _authService.LoginAsync(Email, Password);
+        (bool success, string message) = await _authService.LoginAsync(Email, Password);
         IsBusy = false;
 
         if (success)

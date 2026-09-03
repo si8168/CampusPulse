@@ -1,6 +1,6 @@
+using CampusPulse.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CampusPulse.Services;
 
 namespace CampusPulse.ViewModels;
 

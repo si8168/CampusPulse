@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using CampusPulse.Helpers;
-using CampusPulse.Models;
 using CampusPulse.Services;
 using CampusPulse.ViewModels;
 
@@ -8,16 +7,16 @@ namespace CampusPulse.Views;
 
 public partial class MyPostsPage : ContentPage
 {
-    private readonly AppDatabase _appDatabase;
+    private readonly PostService _postService;
     private readonly AuthService _authService;
     private readonly List<PostListItemViewModel> _allPosts = [];
 
     public ObservableCollection<PostListItemViewModel> Posts { get; } = [];
 
-    public MyPostsPage(AppDatabase appDatabase, AuthService authService)
+    public MyPostsPage(PostService postService, AuthService authService)
     {
         InitializeComponent();
-        _appDatabase = appDatabase;
+        _postService = postService;
         _authService = authService;
         BindingContext = this;
     }
@@ -38,15 +37,18 @@ public partial class MyPostsPage : ContentPage
         if (currentUser is null || currentUser.UserId <= 0)
             return;
 
-        var database = await _appDatabase.GetConnectionAsync();
-
-        var posts = await database.Table<Post>()
-            .Where(post => post.UserId == currentUser.UserId)
-            .OrderByDescending(post => post.CreatedDate)
-            .ToListAsync();
+        var posts = await _postService.GetPostsByUserAsync(currentUser.UserId);
+        var interactions = await _postService.GetInteractionSummariesAsync(
+            posts.Select(post => post.PostId),
+            currentUser.UserId);
 
         foreach (var post in posts)
-            _allPosts.Add(new PostListItemViewModel(post, currentUser.DisplayName));
+        {
+            _allPosts.Add(new PostListItemViewModel(
+                post,
+                currentUser.DisplayName,
+                interactions.GetValueOrDefault(post.PostId)));
+        }
 
         ApplyFilter(PostSearchBar.Text);
     }
@@ -87,9 +89,33 @@ public partial class MyPostsPage : ContentPage
             !await DisplayAlert("Delete Post", "Are you sure you want to delete this post?", "Delete", "Cancel"))
             return;
 
-        var database = await _appDatabase.GetConnectionAsync();
-        await database.DeleteAsync<Post>(postId);
+        var currentUserId = _authService.CurrentUser?.UserId ?? 0;
+        if (currentUserId <= 0 ||
+            !await _postService.DeleteOwnedPostAsync(postId, currentUserId))
+        {
+            await DisplayAlert("Unable to Delete Post", "You no longer have permission to delete this post.", "OK");
+            return;
+        }
+
         await LoadPostsAsync();
+    }
+
+    private async void OnLikePostClicked(object sender, EventArgs e)
+    {
+        var postId = GetPostId(sender);
+        var currentUserId = _authService.CurrentUser?.UserId ?? 0;
+        if (postId <= 0 || currentUserId <= 0)
+            return;
+
+        var interactions = await _postService.ToggleLikeAsync(postId, currentUserId);
+        if (interactions is null)
+        {
+            await DisplayAlert("Unable to Like Post", "This post is no longer available.", "OK");
+            return;
+        }
+
+        _allPosts.FirstOrDefault(item => item.Post.PostId == postId)
+            ?.UpdateInteractions(interactions);
     }
 
     private async void OnViewPostClicked(object sender, EventArgs e) =>

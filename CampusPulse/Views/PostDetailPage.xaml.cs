@@ -1,64 +1,68 @@
-using CampusPulse.Models;
-using CampusPulse.Services;
+using CampusPulse.ViewModels;
 
 namespace CampusPulse.Views;
 
 public partial class PostDetailPage : ContentPage, IQueryAttributable
 {
-    private readonly AppDatabase _appDatabase;
-    private readonly AuthService _authService;
-    private Post? _post;
-    private int _postId;
+    private readonly PostDetailViewModel _viewModel;
 
-    public Post? Post
-    {
-        get => _post;
-        private set
-        {
-            _post = value;
-            OnPropertyChanged(nameof(Post));
-            OnPropertyChanged(nameof(CanEdit));
-        }
-    }
-
-    public bool CanEdit =>
-        Post is not null && Post.UserId == _authService.CurrentUser?.UserId;
-
-    public PostDetailPage(AppDatabase appDatabase, AuthService authService)
+    public PostDetailPage(PostDetailViewModel viewModel)
     {
         InitializeComponent();
-        _appDatabase = appDatabase;
-        _authService = authService;
-        BindingContext = this;
+        _viewModel = viewModel;
+        BindingContext = _viewModel;
     }
 
-    public void ApplyQueryAttributes(IDictionary<string, object> query)
-    {
-        if (query.TryGetValue("postId", out var value) &&
-            int.TryParse(value?.ToString(), out var postId))
-        {
-            _postId = postId;
-            _ = LoadPostAsync(postId);
-        }
-    }
+    public void ApplyQueryAttributes(IDictionary<string, object> query) =>
+        _viewModel.ApplyQueryAttributes(query);
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
 
-        if (_postId > 0)
-            await LoadPostAsync(_postId);
+        if (_viewModel.HasPostId)
+            await _viewModel.LoadAsync();
     }
 
-    private async Task LoadPostAsync(int postId)
+    private void OnEditCommentClicked(object sender, EventArgs e)
     {
-        var database = await _appDatabase.GetConnectionAsync();
-        Post = await database.FindAsync<Post>(postId);
+        var comment = GetComment(sender);
+        if (comment is not null)
+            _viewModel.BeginEditingComment(comment);
     }
 
-    private async void OnEditPostClicked(object sender, EventArgs e)
+    private void OnCancelCommentEditClicked(object sender, EventArgs e)
     {
-        if (CanEdit && Post is not null)
-            await Shell.Current.GoToAsync($"{nameof(EditPostPage)}?postId={Post.PostId}");
+        var comment = GetComment(sender);
+        if (comment is not null)
+            _viewModel.CancelEditingComment(comment);
     }
+
+    private async void OnSaveCommentClicked(object sender, EventArgs e)
+    {
+        var comment = GetComment(sender);
+        if (comment is not null)
+            await _viewModel.SaveCommentAsync(comment);
+    }
+
+    private async void OnDeleteCommentClicked(object sender, EventArgs e)
+    {
+        var comment = GetComment(sender);
+        if (comment is null)
+            return;
+
+        var confirmed = await DisplayAlert(
+            "Delete Comment",
+            "Are you sure you want to permanently delete this comment?",
+            "Delete",
+            "Cancel");
+
+        if (confirmed)
+            await _viewModel.DeleteCommentAsync(comment);
+    }
+
+    private static PostCommentItemViewModel? GetComment(object sender) =>
+        sender is Button { CommandParameter: PostCommentItemViewModel comment }
+            ? comment
+            : null;
 }

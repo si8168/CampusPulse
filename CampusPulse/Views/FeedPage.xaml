@@ -45,7 +45,7 @@
                         <Grid>
                             <VerticalStackLayout Spacing="8">
                             <Grid ColumnDefinitions="*,Auto">
-                                <Label Text="{Binding Post.Title}"
+                                <Label Text="{Binding DisplayTitle}"
                                        FontSize="18"
                                        FontAttributes="Bold"
                                        TextColor="{StaticResource White}"
@@ -57,7 +57,7 @@
                                         TextColor="{StaticResource White}"
                                         Clicked="OnPostMenuClicked" />
                             </Grid>
-                            <Label Text="{Binding Post.Content}"
+                            <Label Text="{Binding DisplayDescription}"
                                    TextColor="{StaticResource White}" />
                             <Label Text="{Binding AuthorDisplayName, StringFormat='Posted by {0}'}"
                                    FontSize="12"
@@ -68,6 +68,25 @@
                             <Label Text="{Binding Post.UpdatedDate, StringFormat='Modified: {0:dd MMM yyyy HH:mm}'}"
                                    FontSize="12"
                                    TextColor="{StaticResource Gray300}" />
+
+                            <Grid ColumnDefinitions="*,*"
+                                  ColumnSpacing="8">
+                                <Button Text="{Binding LikeButtonText}"
+                                        CommandParameter="{Binding Post.PostId}"
+                                        BackgroundColor="{StaticResource Gray950}"
+                                        BorderColor="{StaticResource Gray600}"
+                                        BorderWidth="1"
+                                        TextColor="{StaticResource PrimaryDark}"
+                                        Clicked="OnLikePostClicked" />
+                                <Button Grid.Column="1"
+                                        Text="{Binding CommentCountText}"
+                                        CommandParameter="{Binding Post.PostId}"
+                                        BackgroundColor="{StaticResource Gray950}"
+                                        BorderColor="{StaticResource Gray600}"
+                                        BorderWidth="1"
+                                        TextColor="{StaticResource White}"
+                                        Clicked="OnViewPostClicked" />
+                            </Grid>
 
                             <Button Text="View Post"
                                     CommandParameter="{Binding Post.PostId}"

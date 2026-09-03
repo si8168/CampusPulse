@@ -1,5 +1,3 @@
-using CampusPulse.Models;
-using CampusPulse.Services;
 using CampusPulse.ViewModels;
 
 namespace CampusPulse.Views;
@@ -7,13 +5,11 @@ namespace CampusPulse.Views;
 public partial class FeedPage : ContentPage
 {
     private readonly FeedViewModel _viewModel;
-    private readonly AppDatabase _appDatabase;
 
-    public FeedPage(FeedViewModel viewModel, AppDatabase appDatabase)
+    public FeedPage(FeedViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel;
-        _appDatabase = appDatabase;
         BindingContext = _viewModel;
     }
 
@@ -45,13 +41,28 @@ public partial class FeedPage : ContentPage
             !await DisplayAlert("Delete Post", "Are you sure you want to delete this post?", "Delete", "Cancel"))
             return;
 
-        var database = await _appDatabase.GetConnectionAsync();
-        await database.DeleteAsync<Post>(postId);
+        if (!await _viewModel.DeletePostAsync(postId))
+        {
+            await DisplayAlert("Unable to Delete Post", "You no longer have permission to delete this post.", "OK");
+            return;
+        }
+
         await _viewModel.LoadPostsAsync();
     }
 
+    private async void OnLikePostClicked(object sender, EventArgs e)
+    {
+        var postId = GetPostId(sender);
+        if (postId <= 0)
+            return;
+
+        var result = await _viewModel.ToggleLikeAsync(postId);
+        if (!result.Success)
+            await DisplayAlert("Unable to Like Post", result.Message, "OK");
+    }
+
     private async void OnReportPostClicked(object sender, EventArgs e) =>
-        await NavigateToPostPageAsync(sender, "ReportPostPage");
+        await NavigateToPostPageAsync(sender, nameof(ReportPostPage));
 
     private async void OnViewPostClicked(object sender, EventArgs e) =>
         await NavigateToPostPageAsync(sender, nameof(PostDetailPage));

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:CampusPulse.Models"
+             xmlns:viewModels="clr-namespace:CampusPulse.ViewModels"
+             x:Class="CampusPulse.Views.ReportPostPage"
+             x:DataType="viewModels:ReportPostViewModel"
+             BackgroundColor="{StaticResource OffBlack}"
+             Title="Report Post">
+    <Grid>
+        <ScrollView IsVisible="{Binding IsLoaded}">
+            <VerticalStackLayout Padding="20"
+                                 Spacing="18">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Report post"
+                           FontSize="28"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource White}" />
+                    <Label Text="Tell the moderation team why this post should be reviewed."
+                           TextColor="{StaticResource Gray300}" />
+                </VerticalStackLayout>
+
+                <Border Padding="15"
+                        BackgroundColor="{StaticResource Gray900}"
+                        Stroke="{StaticResource Gray600}"
+                        StrokeThickness="1">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="12" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Post being reported"
+                               FontSize="12"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource PrimaryDark}" />
+                        <Label Text="{Binding PostTitle}"
+                               FontSize="20"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource White}" />
+                        <Label Text="{Binding PostAuthor, StringFormat='Posted by {0}'}"
+                               FontSize="12"
+                               TextColor="{StaticResource Gray300}" />
+                        <Label Text="{Binding PostDescription}"
+                               MaxLines="4"
+                               LineBreakMode="TailTruncation"
+                               TextColor="{StaticResource Gray100}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Report details"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource White}" />
+                    <Border Padding="15"
+                            BackgroundColor="{StaticResource Gray900}"
+                            Stroke="{StaticResource Gray600}"
+                            StrokeThickness="1">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="12" />
+                        </Border.StrokeShape>
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                              ColumnDefinitions="Auto,*"
+                              RowSpacing="8"
+                              ColumnSpacing="14">
+                            <Label Text="Reported by"
+                                   TextColor="{StaticResource Gray300}" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding ReporterName}"
+                                   TextColor="{StaticResource White}" />
+
+                            <Label Grid.Row="1"
+                                   Text="Reported user"
+                                   TextColor="{StaticResource Gray300}" />
+                            <Label Grid.Row="1"
+                                   Grid.Column="1"
+                                   Text="{Binding PostAuthor}"
+                                   TextColor="{StaticResource White}" />
+
+                            <Label Grid.Row="2"
+                                   Text="Type"
+                                   TextColor="{StaticResource Gray300}" />
+                            <Label Grid.Row="2"
+                                   Grid.Column="1"
+                                   Text="{Binding TargetType}"
+                                   TextColor="{StaticResource White}" />
+                        </Grid>
+                    </Border>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Reason"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource White}" />
+                        <Label Grid.Column="1"
+                               Text="{Binding ReasonCharacterCount}"
+                               FontSize="12"
+                               TextColor="{StaticResource Gray300}" />
+                    </Grid>
+                    <Border Padding="10,4"
+                            BackgroundColor="{StaticResource Gray900}"
+                            Stroke="{StaticResource Gray600}"
+                            StrokeThickness="1">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="8" />
+                        </Border.StrokeShape>
+                        <Editor Text="{Binding Reason, Mode=TwoWay}"
+                                TextColor="{StaticResource White}"
+                                PlaceholderColor="{StaticResource Gray400}"
+                                Placeholder="Describe why this post should be reviewed"
+                                AutoSize="TextChanges"
+                                MinimumHeightRequest="150"
+                                MaxLength="{x:Static models:Report.MaximumReasonLength}"
+                                IsEnabled="{Binding CanInteract}" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <Label Text="{Binding ErrorMessage}"
+                       IsVisible="{Binding HasError}"
+                       TextColor="#FF8A80"
+                       FontAttributes="Bold" />
+
+                <Grid ColumnDefinitions="*,*"
+                      ColumnSpacing="12">
+                    <Button Text="Submit Report"
+                            Command="{Binding SubmitReportCommand}"
+                            IsEnabled="{Binding CanInteract}"
+                            BackgroundColor="#B3261E"
+                            TextColor="{StaticResource White}" />
+                    <Button Grid.Column="1"
+                            Text="Cancel"
+                            Command="{Binding CancelCommand}"
+                            IsEnabled="{Binding CanInteract}"
+                            BackgroundColor="{StaticResource Gray600}"
+                            TextColor="{StaticResource White}" />
+                </Grid>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ActivityIndicator IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

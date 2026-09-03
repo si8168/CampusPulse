@@ -48,6 +48,25 @@ public class AppDatabase
 
         await _database.CreateTableAsync<Comment>();
         await _database.CreateTableAsync<Reaction>();
+        await _database.ExecuteAsync(
+            "CREATE INDEX IF NOT EXISTS \"IX_Comment_PostId\" ON \"Comment\" (\"PostId\");");
+        await _database.ExecuteAsync(
+            "CREATE INDEX IF NOT EXISTS \"IX_Reaction_PostId\" ON \"Reaction\" (\"PostId\");");
+        await _database.ExecuteAsync(
+            """
+            DELETE FROM "Reaction"
+            WHERE "ReactionId" NOT IN
+            (
+                SELECT MIN("ReactionId")
+                FROM "Reaction"
+                GROUP BY "PostId", "UserId", "ReactionType"
+            );
+            """);
+        await _database.ExecuteAsync(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_Reaction_Post_User_Type"
+            ON "Reaction" ("PostId", "UserId", "ReactionType");
+            """);
         await _database.CreateTableAsync<Event>();
         await _database.CreateTableAsync<EventRegistration>();
         await _database.CreateTableAsync<Report>();

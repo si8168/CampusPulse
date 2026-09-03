@@ -14,5 +14,6 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(nameof(PostDetailPage), typeof(PostDetailPage));
         Routing.RegisterRoute(nameof(EditPostPage), typeof(EditPostPage));
         Routing.RegisterRoute(nameof(CreatePostPage), typeof(CreatePostPage));
+        Routing.RegisterRoute(nameof(ReportPostPage), typeof(ReportPostPage));
     }
 }

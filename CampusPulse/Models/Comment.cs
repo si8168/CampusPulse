@@ -4,6 +4,8 @@ namespace CampusPulse.Models;
 
 public class Comment
 {
+    public const int MaximumContentLength = 500;
+
     [PrimaryKey, AutoIncrement]
     public int CommentId { get; set; }
 

@@ -44,10 +44,13 @@ public static class MauiProgram
         builder.Services.AddTransient<FeedViewModel>();
         builder.Services.AddTransient<MyPostsPage>();
         builder.Services.AddTransient<PostDetailPage>();
+        builder.Services.AddTransient<PostDetailViewModel>();
         builder.Services.AddTransient<EditPostPage>();
         builder.Services.AddTransient<EditPostViewModel>();
         builder.Services.AddTransient<CreatePostPage>();
         builder.Services.AddTransient<CreatePostViewModel>();
+        builder.Services.AddTransient<ReportPostPage>();
+        builder.Services.AddTransient<ReportPostViewModel>();
         builder.Services.AddTransient<EventsPage>();
         builder.Services.AddTransient<EventsViewModel>();
         builder.Services.AddTransient<RegisterViewModel>();

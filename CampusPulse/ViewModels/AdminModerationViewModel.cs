@@ -1,257 +1,140 @@
-using CampusPulse.Models;
-using CampusPulse.Services;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using System.Collections.ObjectModel;
 
-namespace CampusPulse.ViewModels;
-
-public partial class AdminModerationViewModel : ObservableObject, IQueryAttributable
+public class AdministratorModerationViewModel
 {
-	private readonly ModerationService _moderationService;
-	private string _filterStatus = "";
+    // =========================================================
+    // POSTS
+    // =========================================================
 
-	[ObservableProperty]
-	private ObservableCollection<Report> reports = new();
+    /// <summary>
+    /// Deletes a post made by a user.
+    /// Database deletion will be connected by the database developer.
+    /// </summary>
+    public async Task<bool> DeletePostAsync(int postId)
+    {
+        // TODO:
+        // Connect this method to the database once the Post model
+        // and database service are available.
 
-	[ObservableProperty]
-	private Report? selectedReport;
+        await Task.CompletedTask;
 
-	[ObservableProperty]
-	private bool isLoading;
+        return true;
+    }
 
-	[ObservableProperty]
-	private string searchQuery = string.Empty;
 
-	[ObservableProperty]
-	private string filterStatus = "All";
+    // =========================================================
+    // REPORTS
+    // =========================================================
 
-	[ObservableProperty]
-	private bool isDetailViewVisible = false;
+    /// <summary>
+    /// Gets all reports submitted by users.
+    /// </summary>
+    public async Task<List<object>> GetReportsAsync()
+    {
+        // TODO:
+        // Replace object with the project's Report model once available.
+        // Retrieve reports from the database here.
 
-	[ObservableProperty]
-	private string? selectedReportDetail;
+        await Task.CompletedTask;
 
-	[ObservableProperty]
-	private string? reportedContent;
+        return new List<object>();
+    }
 
-	public AdminModerationViewModel(ModerationService moderationService)
-	{
-		_moderationService = moderationService;
-	}
 
-	public async void ApplyQueryAttributes(IDictionary<string, object> query)
-	{
-		if (query.ContainsKey("status"))
-		{
-			FilterStatus = query["status"].ToString() ?? "All";
-		}
+    /// <summary>
+    /// Gets reports that are still waiting for admin review.
+    /// </summary>
+    public async Task<List<object>> GetPendingReportsAsync()
+    {
+        // TODO:
+        // Replace object with the project's Report model.
+        // Retrieve reports where the status is Pending.
 
-		await LoadReportsAsync();
-	}
+        await Task.CompletedTask;
 
-	[RelayCommand]
-	public async Task LoadReportsAsync()
-	{
-		try
-		{
-			IsLoading = true;
-			Reports.Clear();
+        return new List<object>();
+    }
 
-			List<Report> reportList;
 
-			if (FilterStatus == "All")
-				reportList = await _moderationService.GetReportsAsync();
-			else
-				reportList = await _moderationService.GetReportsByStatusAsync(FilterStatus);
+    /// <summary>
+    /// Marks a report as resolved after admin review.
+    /// </summary>
+    public async Task<bool> ResolveReportAsync(int reportId)
+    {
+        // TODO:
+        // Update the report status in the database.
 
-			foreach (var report in reportList)
-			{
-				Reports.Add(report);
-			}
-		}
-		catch (Exception ex)
-		{
-			await Shell.Current.DisplayAlert("Error", $"Failed to load reports: {ex.Message}", "OK");
-		}
-		finally
-		{
-			IsLoading = false;
-		}
-	}
+        await Task.CompletedTask;
 
-	[RelayCommand]
-	public async Task SearchReportsAsync()
-	{
-		try
-		{
-			IsLoading = true;
-			Reports.Clear();
+        return true;
+    }
 
-			List<Report> reportList;
 
-			if (FilterStatus == "All")
-				reportList = await _moderationService.GetReportsAsync();
-			else
-				reportList = await _moderationService.GetReportsByStatusAsync(FilterStatus);
+    /// <summary>
+    /// Dismisses a report when no action is required.
+    /// </summary>
+    public async Task<bool> DismissReportAsync(int reportId)
+    {
+        // TODO:
+        // Update the report status in the database.
 
-			var filtered = reportList.Where(r =>
-				r.Reason.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) ||
-				r.ReportedByUserId.ToString().Contains(SearchQuery) ||
-				r.TargetType.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase)
-			).ToList();
+        await Task.CompletedTask;
 
-			foreach (var report in filtered)
-			{
-				Reports.Add(report);
-			}
-		}
-		catch (Exception ex)
-		{
-			await Shell.Current.DisplayAlert("Error", $"Search failed: {ex.Message}", "OK");
-		}
-		finally
-		{
-			IsLoading = false;
-		}
-	}
+        return true;
+    }
 
-	[RelayCommand]
-	public async Task SelectReportAsync(Report report)
-	{
-		if (report == null) return;
 
-		SelectedReport = report;
-		SelectedReportDetail = $"Report #{report.ReportId}\n" +
-			$"Content: {report.TargetType} #{report.TargetId}\n" +
-			$"Reason: {report.Reason}\n" +
-			$"Reported by User #{report.ReportedByUserId}\n" +
-			$"Date: {report.CreatedDate:g}\n" +
-			$"Status: {report.Status}";
+    // =========================================================
+    // USER ACCOUNTS
+    // =========================================================
 
-		IsDetailViewVisible = true;
-	}
+    /// <summary>
+    /// Starts the password reset process for a user account.
+    /// </summary>
+    public async Task<bool> ResetPasswordAsync(int userId)
+    {
+        // TODO:
+        // Connect this to the application's authentication system.
+        //
+        // Passwords should never be stored as plain text.
+        // The authentication system should generate a secure
+        // password-reset process or token.
 
-	[RelayCommand]
-	public async Task ResolveReportAsync()
-	{
-		if (SelectedReport == null) return;
+        await Task.CompletedTask;
 
-		try
-		{
-			IsLoading = true;
-			var success = await _moderationService.ResolveReportAsync(SelectedReport.ReportId);
+        return true;
+    }
 
-			if (success)
-			{
-				await Shell.Current.DisplayAlert("Success", "Report marked as resolved", "OK");
-				IsDetailViewVisible = false;
-				await LoadReportsAsync();
-			}
-			else
-			{
-				await Shell.Current.DisplayAlert("Error", "Failed to resolve report", "OK");
-			}
-		}
-		catch (Exception ex)
-		{
-			await Shell.Current.DisplayAlert("Error", $"Error: {ex.Message}", "OK");
-		}
-		finally
-		{
-			IsLoading = false;
-		}
-	}
 
-	[RelayCommand]
-	public async Task DismissReportAsync()
-	{
-		if (SelectedReport == null) return;
+    /// <summary>
+    /// Deactivates a user's account.
+    /// </summary>
+    public async Task<bool> DeactivateAccountAsync(int userId)
+    {
+        // TODO:
+        // Update the user's account status in the database.
+        // The user should no longer be able to access the platform
+        // once their account has been deactivated.
 
-		try
-		{
-			IsLoading = true;
-			var success = await _moderationService.DismissReportAsync(SelectedReport.ReportId);
+        await Task.CompletedTask;
 
-			if (success)
-			{
-				await Shell.Current.DisplayAlert("Success", "Report dismissed", "OK");
-				IsDetailViewVisible = false;
-				await LoadReportsAsync();
-			}
-			else
-			{
-				await Shell.Current.DisplayAlert("Error", "Failed to dismiss report", "OK");
-			}
-		}
-		catch (Exception ex)
-		{
-			await Shell.Current.DisplayAlert("Error", $"Error: {ex.Message}", "OK");
-		}
-		finally
-		{
-			IsLoading = false;
-		}
-	}
+        return true;
+    }
 
-	[RelayCommand]
-	public async Task HideContentAsync()
-	{
-		if (SelectedReport == null) return;
 
-		bool confirm = await Shell.Current.DisplayAlert(
-			"Hide Content",
-			"Are you sure you want to hide this content?",
-			"Yes",
-			"No");
+    /// <summary>
+    /// Permanently deletes a user's account.
+    /// </summary>
+    public async Task<bool> DeleteAccountAsync(int userId)
+    {
+        // TODO:
+        // Delete the user account from the database.
+        //
+        // The database developer should also handle any related
+        // posts, comments, reports, registrations or other data
+        // according to the project's privacy requirements.
 
-		if (!confirm) return;
+        await Task.CompletedTask;
 
-		try
-		{
-			IsLoading = true;
-			var success = await _moderationService.HideContentAsync(
-				SelectedReport.TargetType,
-				SelectedReport.TargetId);
-
-			if (success)
-			{
-				await Shell.Current.DisplayAlert("Success", "Content has been hidden", "OK");
-				IsDetailViewVisible = false;
-				await LoadReportsAsync();
-			}
-			else
-			{
-				await Shell.Current.DisplayAlert("Error", "Failed to hide content", "OK");
-			}
-		}
-		catch (Exception ex)
-		{
-			await Shell.Current.DisplayAlert("Error", $"Error: {ex.Message}", "OK");
-		}
-		finally
-		{
-			IsLoading = false;
-		}
-	}
-
-	[RelayCommand]
-	public async Task ChangeFilterAsync(string status)
-	{
-		FilterStatus = status;
-		await LoadReportsAsync();
-	}
-
-	[RelayCommand]
-	public async Task CloseDetailViewAsync()
-	{
-		IsDetailViewVisible = false;
-		SelectedReport = null;
-	}
-
-	[RelayCommand]
-	public async Task RefreshAsync()
-	{
-		await LoadReportsAsync();
-	}
+        return true;
+    }
 }

@@ -1,8 +1,7 @@
-﻿using CampusPulse.Services;
+﻿using CampusPulse.Controls;
+using CampusPulse.Services;
 using CampusPulse.Views;
 using CampusPulse.ViewModels;
-
-using CampusPulse.Controls;
 using Microsoft.Maui.Handlers;
 
 namespace CampusPulse;

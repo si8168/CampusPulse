@@ -111,6 +111,11 @@ public class AppDatabase
                 DisplayName: "Student",
                 Email: "student@campus.ac.nz",
                 Password: "Student123!",
+                Role: "Student"),
+            new SeedUser(
+                DisplayName: "Student2",
+                Email: "student2@campus.ac.nz",
+                Password: "Student123!", // Yes creative password i know
                 Role: "Student")
         };
 
@@ -166,28 +171,28 @@ public class AppDatabase
         var categories = (await _database.Table<Category>().ToListAsync())
             .ToDictionary(category => category.Name, StringComparer.OrdinalIgnoreCase);
 
-        // These posts are just for testing and will be hidden/removed later
+
         var seededPosts = new[] // Add new posts here
         {
             new SeedPost(
-                Key: "test-post-1",
-                Title: "Test post1, length length length length length length length length length length length length length length1",
-                Content: "Test Post2, length length length length length length length length length length length length length length2",
+                Key: "post-1",
+                Title: "The fox",
+                Content: "The quick brown fox jumped over the lazy dog, why did it do such a thing we will never know, however we do know that the quick brown fox did indeed jump over the lazy dog.",
                 CategoryName: "General"),
             new SeedPost(
-                Key: "test-post-2",
-                Title: "Test post3, 3",
-                Content: "Test Post4, 4",
+                Key: "post-2",
+                Title: "Hi",
+                Content: "How do i use this app?",
                 CategoryName: "Academic"),
             new SeedPost(
-                Key: "test-post-3",
-                Title: "Test post3, length length length length5",
-                Content: "Test Post4, length length length length 6",
+                Key: "post-3",
+                Title: "Chess club sign ups",
+                Content: "Sign up for the chess club now, this will be hosted in SC096.",
                 CategoryName: "Clubs & Societies"),
             new SeedPost(
-                Key: "test-post-4",
-                Title: "Test post7, length length length length length length length length length length length length length length length length length length length length length length length length length length length length7",
-                Content: "Test Post8, length length length length length length length length length length length length length length length length length length length length length length length length length length length length8",
+                Key: "post-4",
+                Title: "New vending machine stock",
+                Content: "New stock has been added to the vending machines in SC173 and SC999.",
                 CategoryName: "Campus Announcements")
         };
 

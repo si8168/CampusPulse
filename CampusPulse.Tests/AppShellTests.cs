@@ -1,6 +1,6 @@
 ﻿/* 
 Run this in console to test:
-dotnet test .\CampusPulse.Tests\CampusPulse.Tests.csproj --verbosity quiet
+dotnet test .\CampusPulse.Tests\CampusPulse.Tests.csproj
 */
 using Xunit;
 using CampusPulse.Services;

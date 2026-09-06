@@ -1,6 +1,6 @@
 /* 
 Run this in console to test:
-dotnet test .\CampusPulse.Tests\CampusPulse.Tests.csproj --verbosity quiet
+dotnet test .\CampusPulse.Tests\CampusPulse.Tests.csproj
 */
 
 using CampusPulse.Models;
@@ -20,8 +20,8 @@ public class PostServiceTests
         var token = Guid.NewGuid().ToString("N");
         var testAuthor = new User
         {
-            DisplayName = "Test Author",
-            Email = $"author-{token}@campus.ac.nz"
+            DisplayName = "Alex",
+            Email = $"Alex{token}@campus.ac.nz"
         };
         var title = $"Campus Hackathon {token}";
         const string content = "Join us this weekend for coding and pizza!";

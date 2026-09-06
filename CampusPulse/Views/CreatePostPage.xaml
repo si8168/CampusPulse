@@ -5,7 +5,7 @@
              xmlns:viewModels="clr-namespace:CampusPulse.ViewModels"
              x:Class="CampusPulse.Views.CreatePostPage"
              x:DataType="viewModels:CreatePostViewModel"
-             BackgroundColor="{StaticResource OffBlack}"
+             Background="{StaticResource DarkBackgroundGradient}"
              Title="Create Post">
     <Grid>
         <ScrollView IsVisible="{Binding IsLoaded}">
@@ -14,20 +14,20 @@
                 <Label Text="Create post"
                        FontSize="28"
                        FontAttributes="Bold"
-                       TextColor="{StaticResource White}" />
+                       TextColor="{StaticResource LightAccent}" />
 
                 <VerticalStackLayout Spacing="8">
                     <Label Text="Title"
                            FontAttributes="Bold"
-                           TextColor="{StaticResource White}" />
+                           TextColor="{StaticResource LightAccent}" />
                     <Border Padding="10,2"
-                            BackgroundColor="{StaticResource Gray900}"
-                            Stroke="{StaticResource Gray600}">
+                            BackgroundColor="{StaticResource SecondaryDark}"
+                            Stroke="{StaticResource SecondaryBlue}">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="8" />
                         </Border.StrokeShape>
                         <Entry Text="{Binding Title, Mode=TwoWay}"
-                               TextColor="{StaticResource White}"
+                               TextColor="{StaticResource LightAccent}"
                                Placeholder="Post title"
                                IsEnabled="{Binding CanInteract}"
                                ReturnType="Next" />
@@ -37,15 +37,15 @@
                 <VerticalStackLayout Spacing="8">
                     <Label Text="Description"
                            FontAttributes="Bold"
-                           TextColor="{StaticResource White}" />
+                           TextColor="{StaticResource LightAccent}" />
                     <Border Padding="10,4"
-                            BackgroundColor="{StaticResource Gray900}"
-                            Stroke="{StaticResource Gray600}">
+                            BackgroundColor="{StaticResource SecondaryDark}"
+                            Stroke="{StaticResource SecondaryBlue}">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="8" />
                         </Border.StrokeShape>
                         <Editor Text="{Binding Description, Mode=TwoWay}"
-                                TextColor="{StaticResource White}"
+                                TextColor="{StaticResource LightAccent}"
                                 Placeholder="What would you like to share?"
                                 AutoSize="TextChanges"
                                 MinimumHeightRequest="160"
@@ -56,15 +56,15 @@
                 <VerticalStackLayout Spacing="8">
                     <Label Text="Category"
                            FontAttributes="Bold"
-                           TextColor="{StaticResource White}" />
+                           TextColor="{StaticResource LightAccent}" />
                     <Border Padding="10,2"
-                            BackgroundColor="{StaticResource Gray900}"
-                            Stroke="{StaticResource Gray600}">
+                            BackgroundColor="{StaticResource SecondaryDark}"
+                            Stroke="{StaticResource SecondaryBlue}">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="8" />
                         </Border.StrokeShape>
                         <Picker Title="Select a category"
-                                TextColor="{StaticResource White}"
+                                TextColor="{StaticResource LightAccent}"
                                 ItemsSource="{Binding Categories}"
                                 SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
                                 IsEnabled="{Binding CanInteract}">
@@ -78,7 +78,7 @@
 
                 <Label Text="{Binding ErrorMessage}"
                        IsVisible="{Binding HasError}"
-                       TextColor="#FF8A80"
+                       TextColor="{StaticResource LightAccent}"
                        FontAttributes="Bold" />
 
                 <Grid ColumnDefinitions="*,*"
@@ -86,14 +86,13 @@
                     <Button Text="Save Post"
                             Command="{Binding SavePostCommand}"
                             IsEnabled="{Binding CanInteract}"
-                            BackgroundColor="{StaticResource PrimaryDark}"
-                            TextColor="{StaticResource PrimaryDarkText}" />
+                            BackgroundColor="{StaticResource PrimaryBlue}"
+                            TextColor="{StaticResource PrimaryDark}" />
                     <Button Grid.Column="1"
                             Text="Cancel"
                             Command="{Binding CancelCommand}"
                             IsEnabled="{Binding CanInteract}"
-                            BackgroundColor="{StaticResource Gray600}"
-                            TextColor="{StaticResource White}" />
+                            Style="{StaticResource SecondaryButtonStyle}" />
                 </Grid>
             </VerticalStackLayout>
         </ScrollView>

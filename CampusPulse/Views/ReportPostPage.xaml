@@ -5,7 +5,7 @@
              xmlns:viewModels="clr-namespace:CampusPulse.ViewModels"
              x:Class="CampusPulse.Views.ReportPostPage"
              x:DataType="viewModels:ReportPostViewModel"
-             BackgroundColor="{StaticResource OffBlack}"
+             Background="{StaticResource DarkBackgroundGradient}"
              Title="{Binding PageTitle}">
     <Grid>
         <ScrollView IsVisible="{Binding IsLoaded}">
@@ -15,14 +15,14 @@
                     <Label Text="{Binding Heading}"
                            FontSize="28"
                            FontAttributes="Bold"
-                           TextColor="{StaticResource White}" />
+                           TextColor="{StaticResource LightAccent}" />
                     <Label Text="{Binding IntroText}"
-                           TextColor="{StaticResource Gray300}" />
+                           TextColor="{StaticResource SecondaryBlue}" />
                 </VerticalStackLayout>
 
                 <Border Padding="15"
-                        BackgroundColor="{StaticResource Gray900}"
-                        Stroke="{StaticResource Gray600}"
+                        BackgroundColor="{StaticResource SecondaryDark}"
+                        Stroke="{StaticResource SecondaryBlue}"
                         StrokeThickness="1">
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="12" />
@@ -31,28 +31,28 @@
                         <Label Text="{Binding TargetSectionTitle}"
                                FontSize="12"
                                FontAttributes="Bold"
-                               TextColor="{StaticResource PrimaryDark}" />
+                               TextColor="{StaticResource PrimaryBlue}" />
                         <Label Text="{Binding TargetTitle}"
                                FontSize="20"
                                FontAttributes="Bold"
-                               TextColor="{StaticResource White}" />
+                               TextColor="{StaticResource LightAccent}" />
                         <Label Text="{Binding AuthorLine}"
                                FontSize="12"
-                               TextColor="{StaticResource Gray300}" />
+                               TextColor="{StaticResource SecondaryBlue}" />
                         <Label Text="{Binding TargetDescription}"
                                MaxLines="4"
                                LineBreakMode="TailTruncation"
-                               TextColor="{StaticResource Gray100}" />
+                               TextColor="{StaticResource LightAccent}" />
                     </VerticalStackLayout>
                 </Border>
 
                 <VerticalStackLayout Spacing="8">
                     <Label Text="Report details"
                            FontAttributes="Bold"
-                           TextColor="{StaticResource White}" />
+                           TextColor="{StaticResource LightAccent}" />
                     <Border Padding="15"
-                            BackgroundColor="{StaticResource Gray900}"
-                            Stroke="{StaticResource Gray600}"
+                            BackgroundColor="{StaticResource SecondaryDark}"
+                            Stroke="{StaticResource SecondaryBlue}"
                             StrokeThickness="1">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="12" />
@@ -62,26 +62,26 @@
                               RowSpacing="8"
                               ColumnSpacing="14">
                             <Label Text="Reported by"
-                                   TextColor="{StaticResource Gray300}" />
+                                   TextColor="{StaticResource SecondaryBlue}" />
                             <Label Grid.Column="1"
                                    Text="{Binding ReporterName}"
-                                   TextColor="{StaticResource White}" />
+                                   TextColor="{StaticResource LightAccent}" />
 
                             <Label Grid.Row="1"
                                    Text="Reported user"
-                                   TextColor="{StaticResource Gray300}" />
+                                   TextColor="{StaticResource SecondaryBlue}" />
                             <Label Grid.Row="1"
                                    Grid.Column="1"
                                    Text="{Binding TargetAuthor}"
-                                   TextColor="{StaticResource White}" />
+                                   TextColor="{StaticResource LightAccent}" />
 
                             <Label Grid.Row="2"
                                    Text="Type"
-                                   TextColor="{StaticResource Gray300}" />
+                                   TextColor="{StaticResource SecondaryBlue}" />
                             <Label Grid.Row="2"
                                    Grid.Column="1"
                                    Text="{Binding TargetType}"
-                                   TextColor="{StaticResource White}" />
+                                   TextColor="{StaticResource LightAccent}" />
                         </Grid>
                     </Border>
                 </VerticalStackLayout>
@@ -90,22 +90,22 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <Label Text="Reason"
                                FontAttributes="Bold"
-                               TextColor="{StaticResource White}" />
+                               TextColor="{StaticResource LightAccent}" />
                         <Label Grid.Column="1"
                                Text="{Binding ReasonCharacterCount}"
                                FontSize="12"
-                               TextColor="{StaticResource Gray300}" />
+                               TextColor="{StaticResource SecondaryBlue}" />
                     </Grid>
                     <Border Padding="10,4"
-                            BackgroundColor="{StaticResource Gray900}"
-                            Stroke="{StaticResource Gray600}"
+                            BackgroundColor="{StaticResource SecondaryDark}"
+                            Stroke="{StaticResource SecondaryBlue}"
                             StrokeThickness="1">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="8" />
                         </Border.StrokeShape>
                         <Editor Text="{Binding Reason, Mode=TwoWay}"
-                                TextColor="{StaticResource White}"
-                                PlaceholderColor="{StaticResource Gray400}"
+                                TextColor="{StaticResource LightAccent}"
+                                PlaceholderColor="{StaticResource SecondaryBlue}"
                                 Placeholder="{Binding ReasonPlaceholder}"
                                 AutoSize="TextChanges"
                                 MinimumHeightRequest="150"
@@ -116,7 +116,7 @@
 
                 <Label Text="{Binding ErrorMessage}"
                        IsVisible="{Binding HasError}"
-                       TextColor="#FF8A80"
+                       TextColor="{StaticResource LightAccent}"
                        FontAttributes="Bold" />
 
                 <Grid ColumnDefinitions="*,*"
@@ -124,14 +124,13 @@
                     <Button Text="Submit Report"
                             Command="{Binding SubmitReportCommand}"
                             IsEnabled="{Binding CanInteract}"
-                            BackgroundColor="#B3261E"
-                            TextColor="{StaticResource White}" />
+                            BackgroundColor="{StaticResource PrimaryBlue}"
+                            TextColor="{StaticResource PrimaryDark}" />
                     <Button Grid.Column="1"
                             Text="Cancel"
                             Command="{Binding CancelCommand}"
                             IsEnabled="{Binding CanInteract}"
-                            BackgroundColor="{StaticResource Gray600}"
-                            TextColor="{StaticResource White}" />
+                            Style="{StaticResource SecondaryButtonStyle}" />
                 </Grid>
             </VerticalStackLayout>
         </ScrollView>

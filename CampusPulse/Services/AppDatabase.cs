@@ -230,42 +230,50 @@ public class AppDatabase
 
     private static async Task SeedPostsAsync(SQLiteAsyncConnection database)
     {
-        var adminUser = await database.Table<User>()
-            .FirstOrDefaultAsync(user => user.Role == "Admin");
-
-        if (adminUser is null)
-            return;
+        var users = (await database.Table<User>().ToListAsync())
+            .GroupBy(user => user.Email, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => group.First(),
+                StringComparer.OrdinalIgnoreCase);
 
         var categories = (await database.Table<Category>().ToListAsync())
             .ToDictionary(category => category.Name, StringComparer.OrdinalIgnoreCase);
 
-        var seededPosts = new[] // Add new seeded posts here (SeedKey | Title | Content | CategoryName)
+        var seededPosts = new[] // Add new seeded posts here (SeedKey | Title | Content | CategoryName | AuthorEmail)
         {
             new SeedPost(
                 "post-1",
                 "The fox",
                 "The quick brown fox jumped over the lazy dog, why did it do such a thing we will never know, however we do know that the quick brown fox did indeed jump over the lazy dog.",
-                "General"),
+                "General",
+                "admin@campus.ac.nz"),
             new SeedPost(
                 "post-2", 
                 "Hi", 
                 "How do i use this app?", 
-                "Academic"),
+                "Academic",
+                "student@campus.ac.nz"),
             new SeedPost(
                 "post-3",
                 "Chess club sign ups",
                 "Sign up for the chess club now, this will be hosted in SC096.",
-                "Clubs & Societies"),
+                "Clubs & Societies",
+                "student2@campus.ac.nz"),
             new SeedPost(
                 "post-4",
                 "New vending machine stock",
                 "New stock has been added to the vending machines in SC173 and SC999.",
-                "Campus Announcements")
+                "Campus Announcements",
+                "admin@campus.ac.nz")
         };
 
         foreach (var seed in seededPosts)
         {
             if (!categories.TryGetValue(seed.CategoryName, out var category))
+                continue;
+
+            if (!users.TryGetValue(seed.AuthorEmail, out var author))
                 continue;
 
             var post = await database.Table<Post>()
@@ -277,7 +285,7 @@ public class AppDatabase
                 await database.InsertAsync(new Post
                 {
                     SeedKey = seed.Key,
-                    UserId = adminUser.UserId,
+                    UserId = author.UserId,
                     Title = seed.Title,
                     Content = seed.Content,
                     CategoryId = category.CategoryId,
@@ -285,32 +293,32 @@ public class AppDatabase
                     CreatedDate = now,
                     UpdatedDate = now,
                     IsHidden = false,
-                    AuthorId = adminUser.UserId,
-                    AuthorName = adminUser.DisplayName,
+                    AuthorId = author.UserId,
+                    AuthorName = author.DisplayName,
                     IsFlagged = false
                 });
                 continue;
             }
 
             var hasChanges =
-                post.UserId != adminUser.UserId ||
+                post.UserId != author.UserId ||
                 post.Title != seed.Title ||
                 post.Content != seed.Content ||
                 post.CategoryId != category.CategoryId ||
                 post.Category != category.Name ||
-                post.AuthorId != adminUser.UserId ||
-                post.AuthorName != adminUser.DisplayName;
+                post.AuthorId != author.UserId ||
+                post.AuthorName != author.DisplayName;
 
             if (!hasChanges)
                 continue;
 
-            post.UserId = adminUser.UserId;
+            post.UserId = author.UserId;
             post.Title = seed.Title;
             post.Content = seed.Content;
             post.CategoryId = category.CategoryId;
             post.Category = category.Name;
-            post.AuthorId = adminUser.UserId;
-            post.AuthorName = adminUser.DisplayName;
+            post.AuthorId = author.UserId;
+            post.AuthorName = author.DisplayName;
             post.UpdatedDate = DateTime.UtcNow;
             await database.UpdateAsync(post);
         }
@@ -320,7 +328,8 @@ public class AppDatabase
         string Key,
         string Title,
         string Content,
-        string CategoryName);
+        string CategoryName,
+        string AuthorEmail);
 
     private sealed record SeedUser(
         string DisplayName,

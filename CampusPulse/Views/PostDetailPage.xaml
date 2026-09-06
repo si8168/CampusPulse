@@ -4,7 +4,7 @@
              xmlns:viewModels="clr-namespace:CampusPulse.ViewModels"
              x:Class="CampusPulse.Views.PostDetailPage"
              x:DataType="viewModels:PostDetailViewModel"
-             BackgroundColor="{StaticResource OffBlack}"
+             Background="{StaticResource DarkBackgroundGradient}"
              Title="Post">
 
     <Grid Padding="15"
@@ -13,14 +13,14 @@
                Margin="0,0,0,10"
                Text="{Binding ErrorMessage}"
                IsVisible="{Binding HasError}"
-               TextColor="OrangeRed" />
+               TextColor="{StaticResource LightAccent}" />
 
         <ScrollView Grid.Row="1"
                     IsVisible="{Binding IsLoaded}">
             <VerticalStackLayout Spacing="16">
                 <Border Padding="15"
-                        BackgroundColor="{StaticResource Gray900}"
-                        Stroke="{StaticResource Gray600}"
+                        BackgroundColor="{StaticResource SecondaryDark}"
+                        Stroke="{StaticResource SecondaryBlue}"
                         StrokeThickness="1">
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="12" />
@@ -29,39 +29,39 @@
                         <Label Text="{Binding Post.Title}"
                                FontSize="22"
                                FontAttributes="Bold"
-                               TextColor="{StaticResource White}" />
+                               TextColor="{StaticResource LightAccent}" />
                         <Label Text="{Binding Post.Content}"
-                               TextColor="{StaticResource White}" />
+                               TextColor="{StaticResource LightAccent}" />
                         <Label Text="{Binding AuthorDisplayName, StringFormat='Posted by {0}'}"
                                FontSize="12"
-                               TextColor="{StaticResource Gray300}" />
+                               TextColor="{StaticResource SecondaryBlue}" />
                         <Label Text="{Binding Post.CreatedDate, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}"
                                FontSize="12"
-                               TextColor="{StaticResource Gray300}" />
+                               TextColor="{StaticResource SecondaryBlue}" />
                         <Label Text="{Binding Post.UpdatedDate, StringFormat='Modified: {0:dd MMM yyyy HH:mm}'}"
                                FontSize="12"
-                               TextColor="{StaticResource Gray300}" />
+                               TextColor="{StaticResource SecondaryBlue}" />
 
                         <Grid ColumnDefinitions="*,*"
                               ColumnSpacing="8">
                             <Button Text="{Binding LikeButtonText}"
                                     Command="{Binding ToggleLikeCommand}"
                                     IsEnabled="{Binding CanInteract}"
-                                    BackgroundColor="{StaticResource Gray950}"
-                                    BorderColor="{StaticResource Gray600}"
+                                    BackgroundColor="{StaticResource PrimaryDark}"
+                                    BorderColor="{StaticResource SecondaryBlue}"
                                     BorderWidth="1"
-                                    TextColor="{StaticResource PrimaryDark}" />
+                                    TextColor="{StaticResource LightAccent}" />
                             <Border Grid.Column="1"
                                     MinimumHeightRequest="44"
                                     Padding="10,0"
-                                    BackgroundColor="{StaticResource Gray950}"
-                                    Stroke="{StaticResource Gray600}"
+                                    BackgroundColor="{StaticResource PrimaryDark}"
+                                    Stroke="{StaticResource SecondaryBlue}"
                                     StrokeThickness="1">
                                 <Border.StrokeShape>
                                     <RoundRectangle CornerRadius="8" />
                                 </Border.StrokeShape>
                                 <Label Text="{Binding CommentCountText}"
-                                       TextColor="{StaticResource White}"
+                                       TextColor="{StaticResource LightAccent}"
                                        HorizontalOptions="Center"
                                        VerticalOptions="Center" />
                             </Border>
@@ -72,27 +72,27 @@
                                 IsVisible="{Binding CanEdit}"
                                 IsEnabled="{Binding CanInteract}"
                                 HorizontalOptions="Fill"
-                                BackgroundColor="{StaticResource PrimaryDark}"
-                                TextColor="{StaticResource PrimaryDarkText}" />
+                                BackgroundColor="{StaticResource PrimaryBlue}"
+                                TextColor="{StaticResource PrimaryDark}" />
                     </VerticalStackLayout>
                 </Border>
 
                 <Label Text="Comments"
                        FontSize="20"
                        FontAttributes="Bold"
-                       TextColor="{StaticResource White}" />
+                       TextColor="{StaticResource LightAccent}" />
 
                 <Label Text="No comments yet. Be the first to comment."
                        IsVisible="{Binding HasNoComments}"
-                       TextColor="{StaticResource Gray300}" />
+                       TextColor="{StaticResource SecondaryBlue}" />
 
                 <VerticalStackLayout Spacing="10"
                                      BindableLayout.ItemsSource="{Binding Comments}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="viewModels:PostCommentItemViewModel">
                             <Border Padding="12"
-                                    BackgroundColor="{StaticResource Gray950}"
-                                    Stroke="{StaticResource Gray600}"
+                                    BackgroundColor="{StaticResource PrimaryDark}"
+                                    Stroke="{StaticResource SecondaryBlue}"
                                     StrokeThickness="1">
                                 <Border.StrokeShape>
                                     <RoundRectangle CornerRadius="10" />
@@ -101,15 +101,15 @@
                                     <Grid ColumnDefinitions="*,Auto">
                                         <Label Text="{Binding AuthorDisplayName}"
                                                FontAttributes="Bold"
-                                               TextColor="{StaticResource White}" />
+                                               TextColor="{StaticResource LightAccent}" />
                                         <Label Grid.Column="1"
                                                Text="{Binding Comment.CreatedDate, StringFormat='{0:dd MMM yyyy HH:mm}'}"
                                                FontSize="11"
-                                               TextColor="{StaticResource Gray300}" />
+                                               TextColor="{StaticResource SecondaryBlue}" />
                                     </Grid>
                                     <Label Text="{Binding Content}"
                                            IsVisible="{Binding IsNotEditing}"
-                                           TextColor="{StaticResource White}" />
+                                           TextColor="{StaticResource LightAccent}" />
 
                                     <Editor Text="{Binding DraftContent, Mode=TwoWay}"
                                             IsVisible="{Binding IsEditing}"
@@ -117,31 +117,31 @@
                                             AutoSize="TextChanges"
                                             MinimumHeightRequest="90"
                                             Placeholder="Edit your comment..."
-                                            PlaceholderColor="{StaticResource Gray300}"
-                                            TextColor="{StaticResource White}"
-                                            BackgroundColor="{StaticResource Gray900}" />
+                                            PlaceholderColor="{StaticResource SecondaryBlue}"
+                                            TextColor="{StaticResource LightAccent}"
+                                            BackgroundColor="{StaticResource SecondaryDark}" />
 
                                     <Grid ColumnDefinitions="*,Auto,Auto"
                                           ColumnSpacing="8"
                                           IsVisible="{Binding IsEditing}">
                                         <Label Text="{Binding DraftCharacterCount}"
                                                FontSize="12"
-                                               TextColor="{StaticResource Gray300}"
+                                               TextColor="{StaticResource SecondaryBlue}"
                                                VerticalOptions="Center" />
                                         <Button Grid.Column="1"
                                                 Text="Cancel"
                                                 CommandParameter="{Binding .}"
                                                 Padding="12,4"
-                                                BackgroundColor="{StaticResource Gray600}"
-                                                TextColor="{StaticResource White}"
+                                                BackgroundColor="{StaticResource SecondaryBlue}"
+                                                TextColor="{StaticResource PrimaryDark}"
                                                 Clicked="OnCancelCommentEditClicked" />
                                         <Button Grid.Column="2"
                                                 Text="Save"
                                                 CommandParameter="{Binding .}"
                                                 Padding="12,4"
                                                 IsEnabled="{Binding CanSave}"
-                                                BackgroundColor="{StaticResource PrimaryDark}"
-                                                TextColor="{StaticResource PrimaryDarkText}"
+                                                BackgroundColor="{StaticResource PrimaryBlue}"
+                                                TextColor="{StaticResource PrimaryDark}"
                                                 Clicked="OnSaveCommentClicked" />
                                     </Grid>
 
@@ -151,14 +151,14 @@
                                         <Button Text="Edit"
                                                 CommandParameter="{Binding .}"
                                                 Padding="12,4"
-                                                BackgroundColor="{StaticResource Gray600}"
-                                                TextColor="{StaticResource White}"
+                                                BackgroundColor="{StaticResource SecondaryBlue}"
+                                                TextColor="{StaticResource PrimaryDark}"
                                                 Clicked="OnEditCommentClicked" />
                                         <Button Text="Delete"
                                                 CommandParameter="{Binding .}"
                                                 Padding="12,4"
-                                                BackgroundColor="DarkRed"
-                                                TextColor="{StaticResource White}"
+                                                BackgroundColor="{StaticResource SecondaryBlue}"
+                                                TextColor="{StaticResource PrimaryDark}"
                                                 Clicked="OnDeleteCommentClicked" />
                                     </HorizontalStackLayout>
 
@@ -167,8 +167,8 @@
                                             IsVisible="{Binding CanReport}"
                                             HorizontalOptions="End"
                                             Padding="12,4"
-                                            BackgroundColor="#B3261E"
-                                            TextColor="{StaticResource White}"
+                                            BackgroundColor="{StaticResource PrimaryBlue}"
+                                            TextColor="{StaticResource PrimaryDark}"
                                             Clicked="OnReportCommentClicked" />
                                 </VerticalStackLayout>
                             </Border>
@@ -178,8 +178,8 @@
 
                 <Border Padding="15"
                         Margin="0,0,0,15"
-                        BackgroundColor="{StaticResource Gray900}"
-                        Stroke="{StaticResource Gray600}"
+                        BackgroundColor="{StaticResource SecondaryDark}"
+                        Stroke="{StaticResource SecondaryBlue}"
                         StrokeThickness="1">
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="12" />
@@ -188,29 +188,29 @@
                         <Label Text="Add a comment"
                                FontSize="18"
                                FontAttributes="Bold"
-                               TextColor="{StaticResource White}" />
+                               TextColor="{StaticResource LightAccent}" />
                         <Editor Text="{Binding NewComment, Mode=TwoWay}"
                                 MaxLength="{Binding MaximumCommentLength}"
                                 AutoSize="TextChanges"
                                 MinimumHeightRequest="110"
                                 Placeholder="Write your comment..."
-                                PlaceholderColor="{StaticResource Gray300}"
-                                TextColor="{StaticResource White}"
-                                BackgroundColor="{StaticResource Gray950}"
+                                PlaceholderColor="{StaticResource SecondaryBlue}"
+                                TextColor="{StaticResource LightAccent}"
+                                BackgroundColor="{StaticResource PrimaryDark}"
                                 IsEnabled="{Binding CanWriteComment}" />
                         <Label Text="{Binding CommentCharacterCount}"
                                HorizontalOptions="End"
                                FontSize="12"
-                               TextColor="{StaticResource Gray300}" />
+                               TextColor="{StaticResource SecondaryBlue}" />
                         <Label Text="{Binding CommentAllowanceText}"
                                IsVisible="{Binding ShowCommentAllowance}"
                                FontSize="12"
-                               TextColor="{StaticResource Gray300}" />
+                               TextColor="{StaticResource SecondaryBlue}" />
                         <Button Text="Post Comment"
                                 Command="{Binding AddCommentCommand}"
                                 IsEnabled="{Binding CanSubmitComment}"
-                                BackgroundColor="{StaticResource PrimaryDark}"
-                                TextColor="{StaticResource PrimaryDarkText}" />
+                                BackgroundColor="{StaticResource PrimaryBlue}"
+                                TextColor="{StaticResource PrimaryDark}" />
                     </VerticalStackLayout>
                 </Border>
             </VerticalStackLayout>
@@ -219,7 +219,7 @@
         <ActivityIndicator Grid.Row="1"
                            IsRunning="{Binding IsBusy}"
                            IsVisible="{Binding IsBusy}"
-                           Color="{StaticResource PrimaryDark}"
+                           Color="{StaticResource PrimaryBlue}"
                            HorizontalOptions="Center"
                            VerticalOptions="Center" />
     </Grid>

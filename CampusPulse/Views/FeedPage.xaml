@@ -5,15 +5,15 @@
              xmlns:viewModels="clr-namespace:CampusPulse.ViewModels"
              x:Class="CampusPulse.Views.FeedPage"
              x:DataType="viewModels:FeedViewModel"
-             BackgroundColor="{StaticResource OffBlack}"
+             Background="{StaticResource DarkBackgroundGradient}"
              Title="Feed">
 
     <Grid Padding="15" RowDefinitions="Auto,Auto,*">
         <Button Grid.Row="0"
                 Text="Create Post"
                 HorizontalOptions="End"
-                BackgroundColor="{StaticResource PrimaryDark}"
-                TextColor="{StaticResource PrimaryDarkText}"
+                BackgroundColor="{StaticResource PrimaryBlue}"
+                TextColor="{StaticResource PrimaryDark}"
                 Clicked="OnCreatePostClicked" />
 
         <Border Grid.Row="1"
@@ -29,14 +29,14 @@
                         ItemsSource="{Binding Posts}">
             <CollectionView.EmptyView>
                 <Label Text="No posts found."
-                       TextColor="{StaticResource White}" />
+                       TextColor="{StaticResource LightAccent}" />
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="viewModels:FeedPostItemViewModel">
                     <Border Margin="0,5"
                             Padding="15"
-                            BackgroundColor="{StaticResource Gray900}"
-                            Stroke="{StaticResource Gray600}"
+                            Background="{StaticResource PanelGradient}"
+                            Stroke="{StaticResource PrimaryBlue}"
                             StrokeThickness="1">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="12" />
@@ -48,51 +48,64 @@
                                 <Label Text="{Binding DisplayTitle}"
                                        FontSize="18"
                                        FontAttributes="Bold"
-                                       TextColor="{StaticResource White}"
+                                       TextColor="{StaticResource LightAccent}"
                                        VerticalOptions="Center" />
                                 <Button Grid.Column="1"
                                         Text="..."
                                         Padding="0"
-                                        BackgroundColor="Transparent"
-                                        TextColor="{StaticResource White}"
+                                        BackgroundColor="{StaticResource Transparent}"
+                                        TextColor="{StaticResource LightAccent}"
                                         Clicked="OnPostMenuClicked" />
                             </Grid>
+                            <Border Padding="10,4"
+                                    HorizontalOptions="Start"
+                                    BackgroundColor="{StaticResource PrimaryDark}"
+                                    Stroke="{StaticResource PrimaryBlue}"
+                                    StrokeThickness="1">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="10" />
+                                </Border.StrokeShape>
+                                <Label Text="{Binding Post.Category, StringFormat='Category: {0}'}"
+                                       FontSize="12"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource LightAccent}" />
+                            </Border>
                             <Label Text="{Binding DisplayDescription}"
-                                   TextColor="{StaticResource White}" />
+                                   TextColor="{StaticResource LightAccent}" />
                             <Label Text="{Binding AuthorDisplayName, StringFormat='Posted by {0}'}"
                                    FontSize="12"
-                                   TextColor="{StaticResource Gray300}" />
+                                   TextColor="{StaticResource SecondaryBlue}" />
                             <Label Text="{Binding Post.CreatedDate, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}"
                                    FontSize="12"
-                                   TextColor="{StaticResource Gray300}" />
+                                   TextColor="{StaticResource SecondaryBlue}" />
                             <Label Text="{Binding Post.UpdatedDate, StringFormat='Modified: {0:dd MMM yyyy HH:mm}'}"
                                    FontSize="12"
-                                   TextColor="{StaticResource Gray300}" />
+                                   TextColor="{StaticResource SecondaryBlue}" />
 
                             <Grid ColumnDefinitions="*,*"
                                   ColumnSpacing="8">
                                 <Button Text="{Binding LikeButtonText}"
                                         CommandParameter="{Binding Post.PostId}"
-                                        BackgroundColor="{StaticResource Gray950}"
-                                        BorderColor="{StaticResource Gray600}"
+                                        BackgroundColor="{StaticResource PrimaryDark}"
+                                        BorderColor="{StaticResource SecondaryBlue}"
                                         BorderWidth="1"
-                                        TextColor="{StaticResource PrimaryDark}"
+                                        TextColor="{StaticResource LightAccent}"
                                         Clicked="OnLikePostClicked" />
                                 <Button Grid.Column="1"
                                         Text="{Binding CommentCountText}"
                                         CommandParameter="{Binding Post.PostId}"
-                                        BackgroundColor="{StaticResource Gray950}"
-                                        BorderColor="{StaticResource Gray600}"
+                                        BackgroundColor="{StaticResource PrimaryDark}"
+                                        BorderColor="{StaticResource SecondaryBlue}"
                                         BorderWidth="1"
-                                        TextColor="{StaticResource White}"
+                                        TextColor="{StaticResource LightAccent}"
                                         Clicked="OnViewPostClicked" />
                             </Grid>
 
                             <Button Text="View Post"
                                     CommandParameter="{Binding Post.PostId}"
                                     HorizontalOptions="Fill"
-                                    BackgroundColor="{StaticResource PrimaryDark}"
-                                    TextColor="{StaticResource PrimaryDarkText}"
+                                    BackgroundColor="{StaticResource PrimaryBlue}"
+                                    TextColor="{StaticResource PrimaryDark}"
                                     Clicked="OnViewPostClicked" />
                             </VerticalStackLayout>
 
@@ -103,8 +116,8 @@
                                     VerticalOptions="Start"
                                     ZIndex="1"
                                     IsVisible="False"
-                                    BackgroundColor="{StaticResource Gray950}"
-                                    Stroke="{StaticResource Gray600}">
+                                    BackgroundColor="{StaticResource PrimaryDark}"
+                                    Stroke="{StaticResource SecondaryBlue}">
                                 <Border.StrokeShape>
                                     <RoundRectangle CornerRadius="8" />
                                 </Border.StrokeShape>

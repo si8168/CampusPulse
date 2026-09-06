@@ -17,6 +17,14 @@ public static class MauiProgram
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+            })
+            .ConfigureMauiHandlers(handlers =>
+            {
+#if ANDROID
+                handlers.AddHandler(
+                    typeof(Shell),
+                    typeof(Platforms.Android.CompactShellRenderer));
+#endif
             });
 
         SearchBarHandler.Mapper.AppendToMapping(
@@ -24,7 +32,7 @@ public static class MauiProgram
             (handler, view) =>
             {
                 if (view is DarkSearchBar && handler is SearchBarHandler searchBarHandler)
-                    DarkSearchBar.ApplySearchIconColor(searchBarHandler);
+                    DarkSearchBar.ApplySearchIconColor(searchBarHandler, (DarkSearchBar)view);
             });
 
         // Register Database Singleton

@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:CampusPulse.ViewModels"
              x:Class="CampusPulse.Views.RegisterPage"
+             Background="{StaticResource DarkBackgroundGradient}"
              Title="Register">
 
     <ScrollView>
@@ -12,12 +13,12 @@
                    FontSize="28" 
                    FontAttributes="Bold" 
                    HorizontalOptions="Center" 
-                   TextColor="#1F4E78" />
+                   TextColor="{StaticResource LightAccent}" />
 
             <Label Text="Join CampusPulse today" 
                    FontSize="15" 
                    HorizontalOptions="Center" 
-                   TextColor="Gray" />
+                   TextColor="{StaticResource SecondaryBlue}" />
 
             <Entry Placeholder="Full / Display Name" 
                    Text="{Binding DisplayName}" />
@@ -36,14 +37,13 @@
 
             <Button Text="Register" 
                     Command="{Binding RegisterCommand}" 
-                    BackgroundColor="#1F4E78" 
-                    TextColor="White" 
+                    BackgroundColor="{StaticResource PrimaryBlue}"
+                    TextColor="{StaticResource PrimaryDark}"
                     CornerRadius="8" />
 
             <Button Text="Already have an account? Sign In" 
                     Command="{Binding NavigateToLoginCommand}" 
-                    BackgroundColor="Transparent" 
-                    TextColor="#1F4E78" />
+                    Style="{StaticResource GhostButtonStyle}" />
 
             <ActivityIndicator IsRunning="{Binding IsBusy}" 
                                IsVisible="{Binding IsBusy}" 

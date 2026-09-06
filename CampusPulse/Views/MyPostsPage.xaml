@@ -1,33 +1,126 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:models="clr-namespace:CampusPulse.Models"
+             xmlns:controls="clr-namespace:CampusPulse.Controls"
+             xmlns:viewModels="clr-namespace:CampusPulse.ViewModels"
              xmlns:views="clr-namespace:CampusPulse.Views"
              x:Class="CampusPulse.Views.MyPostsPage"
              x:DataType="views:MyPostsPage"
              BackgroundColor="{StaticResource OffBlack}"
              Title="My Posts">
 
-    <Grid Padding="15" RowDefinitions="Auto,*">
-        <Label Text="My Posts"
-               FontSize="24"
-               FontAttributes="Bold" />
+    <Grid Padding="15" RowDefinitions="Auto,Auto,*">
+        <Button Grid.Row="0"
+                Text="Create Post"
+                HorizontalOptions="End"
+                BackgroundColor="{StaticResource PrimaryDark}"
+                TextColor="{StaticResource PrimaryDarkText}"
+                Clicked="OnCreatePostClicked" />
 
-        <CollectionView Grid.Row="1" ItemsSource="{Binding Posts}">
+        <Border Grid.Row="1"
+                Margin="0,10,0,0"
+                Style="{StaticResource DarkSearchBarContainerStyle}">
+            <controls:DarkSearchBar x:Name="PostSearchBar"
+                                    Placeholder="Search by title, description, date or user"
+                                    Style="{StaticResource DarkSearchBarStyle}"
+                                    TextChanged="OnSearchTextChanged" />
+        </Border>
+
+        <CollectionView Grid.Row="2"
+                        Margin="0,10,0,0"
+                        ItemsSource="{Binding Posts}">
             <CollectionView.EmptyView>
-                <Label Text="You haven't made any posts yet, go create some!" />
+                <Label Text="No posts found."
+                       TextColor="{StaticResource White}" />
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="models:Post">
-                    <VerticalStackLayout Padding="0,10" Spacing="5">
-                        <Label Text="{Binding Title}"
-                               FontSize="18"
-                               FontAttributes="Bold" />
-                        <Label Text="{Binding Content}" />
-                        <Label Text="{Binding CreatedDate, StringFormat='{0:dd MMM yyyy}'}"
-                               FontSize="12"
-                               TextColor="Gray" />
-                    </VerticalStackLayout>
+                <DataTemplate x:DataType="viewModels:PostListItemViewModel">
+                    <Border Margin="0,5"
+                            Padding="15"
+                            BackgroundColor="{StaticResource Gray900}"
+                            Stroke="{StaticResource Gray600}"
+                            StrokeThickness="1">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="12" />
+                        </Border.StrokeShape>
+
+                        <Grid>
+                            <VerticalStackLayout Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="{Binding DisplayTitle}"
+                                       FontSize="18"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource White}"
+                                       VerticalOptions="Center" />
+                                <Button Grid.Column="1"
+                                        Text="..."
+                                        Padding="0"
+                                        BackgroundColor="Transparent"
+                                        TextColor="{StaticResource White}"
+                                        Clicked="OnPostMenuClicked" />
+                            </Grid>
+                            <Label Text="{Binding DisplayDescription}"
+                                   TextColor="{StaticResource White}" />
+                            <Label Text="{Binding AuthorDisplayName, StringFormat='Posted by {0}'}"
+                                   FontSize="12"
+                                   TextColor="{StaticResource Gray300}" />
+                            <Label Text="{Binding Post.CreatedDate, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}"
+                                   FontSize="12"
+                                   TextColor="{StaticResource Gray300}" />
+                            <Label Text="{Binding Post.UpdatedDate, StringFormat='Modified: {0:dd MMM yyyy HH:mm}'}"
+                                   FontSize="12"
+                                   TextColor="{StaticResource Gray300}" />
+
+                            <Grid ColumnDefinitions="*,*"
+                                  ColumnSpacing="8">
+                                <Button Text="{Binding LikeButtonText}"
+                                        CommandParameter="{Binding Post.PostId}"
+                                        BackgroundColor="{StaticResource Gray950}"
+                                        BorderColor="{StaticResource Gray600}"
+                                        BorderWidth="1"
+                                        TextColor="{StaticResource PrimaryDark}"
+                                        Clicked="OnLikePostClicked" />
+                                <Button Grid.Column="1"
+                                        Text="{Binding CommentCountText}"
+                                        CommandParameter="{Binding Post.PostId}"
+                                        BackgroundColor="{StaticResource Gray950}"
+                                        BorderColor="{StaticResource Gray600}"
+                                        BorderWidth="1"
+                                        TextColor="{StaticResource White}"
+                                        Clicked="OnViewPostClicked" />
+                            </Grid>
+
+                            <Button Text="View Post"
+                                    CommandParameter="{Binding Post.PostId}"
+                                    HorizontalOptions="Fill"
+                                    BackgroundColor="{StaticResource PrimaryDark}"
+                                    TextColor="{StaticResource PrimaryDarkText}"
+                                    Clicked="OnViewPostClicked" />
+                            </VerticalStackLayout>
+
+                            <Border Margin="0,44,0,0"
+                                    Padding="5"
+                                    WidthRequest="130"
+                                    HorizontalOptions="End"
+                                    VerticalOptions="Start"
+                                    ZIndex="1"
+                                    IsVisible="False"
+                                    BackgroundColor="{StaticResource Gray950}"
+                                    Stroke="{StaticResource Gray600}">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="8" />
+                                </Border.StrokeShape>
+                                <VerticalStackLayout Spacing="4">
+                                    <Button Text="Edit Post"
+                                            CommandParameter="{Binding Post.PostId}"
+                                            Clicked="OnEditPostClicked" />
+                                    <Button Text="Delete Post"
+                                            CommandParameter="{Binding Post.PostId}"
+                                            Clicked="OnDeletePostClicked" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </Grid>
+                    </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>

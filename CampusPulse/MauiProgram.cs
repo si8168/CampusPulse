@@ -1,6 +1,8 @@
-﻿using CampusPulse.Services;
+﻿using CampusPulse.Controls;
+using CampusPulse.Services;
 using CampusPulse.Views;
 using CampusPulse.ViewModels;
+using Microsoft.Maui.Handlers;
 
 namespace CampusPulse;
 
@@ -15,6 +17,14 @@ public static class MauiProgram
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+            });
+
+        SearchBarHandler.Mapper.AppendToMapping(
+            nameof(DarkSearchBar),
+            (handler, view) =>
+            {
+                if (view is DarkSearchBar && handler is SearchBarHandler searchBarHandler)
+                    DarkSearchBar.ApplySearchIconColor(searchBarHandler);
             });
 
         // Register Database Singleton
@@ -35,8 +45,14 @@ public static class MauiProgram
         builder.Services.AddTransient<FeedPage>();
         builder.Services.AddTransient<FeedViewModel>();
         builder.Services.AddTransient<MyPostsPage>();
+        builder.Services.AddTransient<PostDetailPage>();
+        builder.Services.AddTransient<PostDetailViewModel>();
+        builder.Services.AddTransient<EditPostPage>();
+        builder.Services.AddTransient<EditPostViewModel>();
         builder.Services.AddTransient<CreatePostPage>();
         builder.Services.AddTransient<CreatePostViewModel>();
+        builder.Services.AddTransient<ReportPostPage>();
+        builder.Services.AddTransient<ReportPostViewModel>();
         builder.Services.AddTransient<EventsPage>();
         builder.Services.AddTransient<EventsViewModel>();
         builder.Services.AddTransient<RegisterViewModel>();

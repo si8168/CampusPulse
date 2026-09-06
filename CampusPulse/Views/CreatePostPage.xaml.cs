@@ -1,9 +1,21 @@
+using CampusPulse.ViewModels;
+
 namespace CampusPulse.Views;
 
-public partial class CreatePostPage : ContentView
+public partial class CreatePostPage : ContentPage
 {
-	public CreatePostPage()
-	{
-		InitializeComponent();
-	}
+    private readonly CreatePostViewModel _viewModel;
+
+    public CreatePostPage(CreatePostViewModel viewModel)
+    {
+        InitializeComponent();
+        _viewModel = viewModel;
+        BindingContext = _viewModel;
+    }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        await _viewModel.LoadAsync();
+    }
 }

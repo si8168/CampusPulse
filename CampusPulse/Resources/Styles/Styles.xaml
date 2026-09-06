@@ -1,159 +1,289 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <?xaml-comp compile="true" ?>
-<ResourceDictionary 
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- ============================================================== -->
-    <!-- CampusPulse Brand Color Palette Definitions                      -->
-    <!-- ============================================================== -->
-    <Color x:Key="PrimaryDark">#021024</Color>
-    <Color x:Key="DeepBlue">#052659</Color>
-    <Color x:Key="MediumSlate">#5483B3</Color>
-    <Color x:Key="SoftSky">#7DA0CA</Color>
-    <Color x:Key="LightIce">#C1E8FF</Color>
-    <Color x:Key="PureWhite">#FFFFFF</Color>
-
-    <!-- Brush Definitions for Complex Control Bindings -->
-    <SolidColorBrush x:Key="PrimaryDarkBrush" Color="{StaticResource PrimaryDark}" />
-    <SolidColorBrush x:Key="DeepBlueBrush" Color="{StaticResource DeepBlue}" />
-    <SolidColorBrush x:Key="MediumSlateBrush" Color="{StaticResource MediumSlate}" />
-    <SolidColorBrush x:Key="SoftSkyBrush" Color="{StaticResource SoftSky}" />
-    <SolidColorBrush x:Key="LightIceBrush" Color="{StaticResource LightIce}" />
-    <SolidColorBrush x:Key="PureWhiteBrush" Color="{StaticResource PureWhite}" />
-
-    <!-- ============================================================== -->
-    <!-- Global Control Styles                                          -->
-    <!-- ============================================================== -->
+    <!-- Colors and brushes are defined only in Colors.xaml. -->
 
     <Style TargetType="ActivityIndicator">
-        <Setter Property="Color" Value="{StaticResource PureWhite}" />
+        <Setter Property="Color" Value="{StaticResource PrimaryBlue}" />
     </Style>
 
     <Style TargetType="IndicatorView">
-        <Setter Property="IndicatorColor" Value="{StaticResource SoftSky}"/>
-        <Setter Property="SelectedIndicatorColor" Value="{StaticResource PureWhite}"/>
+        <Setter Property="IndicatorColor" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="SelectedIndicatorColor" Value="{StaticResource LightAccent}" />
     </Style>
 
     <Style TargetType="Border">
-        <Setter Property="Stroke" Value="{StaticResource MediumSlate}" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 12"/>
-        <Setter Property="StrokeThickness" Value="1"/>
-        <Setter Property="BackgroundColor" Value="{StaticResource DeepBlue}" />
+        <Setter Property="Background" Value="{StaticResource PanelGradient}" />
+        <Setter Property="Stroke" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape">
+            <Setter.Value>
+                <RoundRectangle CornerRadius="12" />
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style TargetType="BoxView">
-        <Setter Property="BackgroundColor" Value="{StaticResource MediumSlate}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource PrimaryBlue}" />
     </Style>
 
-    <!-- Primary Button Styling -->
     <Style TargetType="Button">
-        <Setter Property="TextColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="BackgroundColor" Value="{StaticResource DeepBlue}" />
-        <Setter Property="FontFamily" Value="OpenSansRegular"/>
-        <Setter Property="FontSize" Value="15"/>
-        <Setter Property="FontAttributes" Value="Bold"/>
-        <Setter Property="BorderWidth" Value="1"/>
-        <Setter Property="BorderColor" Value="{StaticResource SoftSky}"/>
-        <Setter Property="CornerRadius" Value="10"/>
-        <Setter Property="Padding" Value="14,10"/>
-        <Setter Property="MinimumHeightRequest" Value="48"/>
-        <Setter Property="MinimumWidthRequest" Value="44"/>
+        <Setter Property="TextColor" Value="{StaticResource PrimaryDark}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource PrimaryBlue}" />
+        <Setter Property="BorderColor" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="MinimumHeightRequest" Value="46" />
+        <Setter Property="MinimumWidthRequest" Value="44" />
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Property="BackgroundColor" Value="{StaticResource SecondaryBlue}" />
+                            <Setter Property="BorderColor" Value="{StaticResource LightAccent}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="BackgroundColor" Value="{StaticResource LightAccent}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Property="TextColor" Value="{StaticResource SecondaryBlue}" />
+                            <Setter Property="BackgroundColor" Value="{StaticResource SecondaryDark}" />
+                            <Setter Property="BorderColor" Value="{StaticResource PrimaryBlue}" />
+                            <Setter Property="Opacity" Value="0.65" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SecondaryButtonStyle" TargetType="Button">
+        <Setter Property="TextColor" Value="{StaticResource PrimaryDark}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="BorderColor" Value="{StaticResource LightAccent}" />
+    </Style>
+
+    <Style x:Key="GhostButtonStyle" TargetType="Button">
+        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Transparent}" />
+        <Setter Property="BorderColor" Value="{StaticResource SecondaryBlue}" />
+    </Style>
+
+    <Style x:Key="DestructiveButtonStyle" TargetType="Button">
+        <Setter Property="TextColor" Value="{StaticResource PrimaryDark}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="BorderColor" Value="{StaticResource LightAccent}" />
     </Style>
 
     <Style TargetType="CheckBox">
-        <Setter Property="Color" Value="{StaticResource PureWhite}" />
-        <Setter Property="MinimumHeightRequest" Value="44"/>
-        <Setter Property="MinimumWidthRequest" Value="44"/>
+        <Setter Property="Color" Value="{StaticResource PrimaryBlue}" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+        <Setter Property="MinimumWidthRequest" Value="44" />
     </Style>
 
     <Style TargetType="DatePicker">
-        <Setter Property="TextColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="FontFamily" Value="OpenSansRegular"/>
-        <Setter Property="FontSize" Value="14"/>
-        <Setter Property="MinimumHeightRequest" Value="44"/>
+        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Transparent}" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
     </Style>
 
     <Style TargetType="Editor">
-        <Setter Property="TextColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="FontFamily" Value="OpenSansRegular"/>
+        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="PlaceholderColor" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Transparent}" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="PlaceholderColor" Value="{StaticResource LightIce}" />
-        <Setter Property="MinimumHeightRequest" Value="44"/>
+        <Setter Property="MinimumHeightRequest" Value="44" />
     </Style>
 
     <Style TargetType="Entry">
-        <Setter Property="TextColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="FontFamily" Value="OpenSansRegular"/>
+        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="PlaceholderColor" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource SecondaryDark}" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="PlaceholderColor" Value="{StaticResource LightIce}" />
-        <Setter Property="MinimumHeightRequest" Value="44"/>
+        <Setter Property="MinimumHeightRequest" Value="44" />
+    </Style>
+
+    <Style TargetType="ImageButton">
+        <Setter Property="BackgroundColor" Value="{StaticResource Transparent}" />
+        <Setter Property="BorderColor" Value="{StaticResource Transparent}" />
+        <Setter Property="BorderWidth" Value="0" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+        <Setter Property="MinimumWidthRequest" Value="44" />
     </Style>
 
     <Style TargetType="Label">
-        <Setter Property="TextColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Transparent}" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="14" />
     </Style>
 
-    <Style TargetType="Label" x:Key="Headline">
-        <Setter Property="TextColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="FontSize" Value="28" />
+    <Style x:Key="Headline" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="FontSize" Value="30" />
         <Setter Property="FontAttributes" Value="Bold" />
         <Setter Property="HorizontalOptions" Value="Center" />
         <Setter Property="HorizontalTextAlignment" Value="Center" />
     </Style>
 
-    <Style TargetType="Label" x:Key="SubHeadline">
-        <Setter Property="TextColor" Value="{StaticResource LightIce}" />
+    <Style x:Key="SubHeadline" TargetType="Label">
+        <Setter Property="TextColor" Value="{StaticResource SecondaryBlue}" />
         <Setter Property="FontSize" Value="20" />
         <Setter Property="HorizontalOptions" Value="Center" />
         <Setter Property="HorizontalTextAlignment" Value="Center" />
     </Style>
 
     <Style TargetType="ListView">
-        <Setter Property="SeparatorColor" Value="{StaticResource DeepBlue}" />
-        <Setter Property="RefreshControlColor" Value="{StaticResource PureWhite}" />
+        <Setter Property="SeparatorColor" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="RefreshControlColor" Value="{StaticResource PrimaryBlue}" />
     </Style>
 
     <Style TargetType="Picker">
-        <Setter Property="TextColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="TitleColor" Value="{StaticResource LightIce}" />
-        <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="FontFamily" Value="OpenSansRegular"/>
+        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="TitleColor" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Transparent}" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="MinimumHeightRequest" Value="44"/>
+        <Setter Property="MinimumHeightRequest" Value="44" />
     </Style>
 
-    <Style TargetType="SearchBar">
-        <Setter Property="TextColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="PlaceholderColor" Value="{StaticResource LightIce}" />
-        <Setter Property="CancelButtonColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="BackgroundColor" Value="Transparent" />
+    <Style TargetType="ProgressBar">
+        <Setter Property="ProgressColor" Value="{StaticResource PrimaryBlue}" />
+    </Style>
+
+    <Style TargetType="RadioButton">
+        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Transparent}" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="14" />
     </Style>
 
+    <Style TargetType="RefreshView">
+        <Setter Property="RefreshColor" Value="{StaticResource PrimaryBlue}" />
+    </Style>
+
+    <Style TargetType="SearchBar">
+        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="PlaceholderColor" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="CancelButtonColor" Value="{StaticResource PrimaryBlue}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Transparent}" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+        <Setter Property="MinimumWidthRequest" Value="44" />
+    </Style>
+
+    <Style x:Key="DarkSearchBarContainerStyle" TargetType="Border">
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="Background" Value="{StaticResource PanelGradient}" />
+        <Setter Property="Stroke" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape">
+            <Setter.Value>
+                <RoundRectangle CornerRadius="12" />
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="DarkSearchBarStyle" TargetType="SearchBar">
+        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="PlaceholderColor" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="CancelButtonColor" Value="{StaticResource PrimaryBlue}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Transparent}" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="HeightRequest" Value="48" />
+        <Setter Property="MinimumWidthRequest" Value="44" />
+    </Style>
+
+    <Style TargetType="SearchHandler">
+        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="PlaceholderColor" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Transparent}" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontSize" Value="14" />
+    </Style>
+
+    <Style TargetType="Shadow">
+        <Setter Property="Radius" Value="14" />
+        <Setter Property="Opacity" Value="0.35" />
+        <Setter Property="Brush" Value="{StaticResource PrimaryDarkBrush}" />
+        <Setter Property="Offset" Value="0,6" />
+    </Style>
+
+    <Style TargetType="Slider">
+        <Setter Property="MinimumTrackColor" Value="{StaticResource PrimaryBlue}" />
+        <Setter Property="MaximumTrackColor" Value="{StaticResource SecondaryDark}" />
+        <Setter Property="ThumbColor" Value="{StaticResource LightAccent}" />
+    </Style>
+
+    <Style TargetType="SwipeItem">
+        <Setter Property="BackgroundColor" Value="{StaticResource SecondaryDark}" />
+    </Style>
+
+    <Style TargetType="Switch">
+        <Setter Property="OnColor" Value="{StaticResource PrimaryBlue}" />
+        <Setter Property="ThumbColor" Value="{StaticResource LightAccent}" />
+    </Style>
+
+    <Style TargetType="TimePicker">
+        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Transparent}" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+        <Setter Property="MinimumWidthRequest" Value="44" />
+    </Style>
+
     <Style TargetType="Page" ApplyToDerivedTypes="True">
-        <Setter Property="Padding" Value="0"/>
-        <Setter Property="BackgroundColor" Value="{StaticResource PrimaryDark}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="{StaticResource DarkBackgroundGradient}" />
+    </Style>
+
+    <Style TargetType="ContentView" ApplyToDerivedTypes="True">
+        <Setter Property="Background" Value="{StaticResource DarkBackgroundGradient}" />
     </Style>
 
     <Style TargetType="Shell" ApplyToDerivedTypes="True">
         <Setter Property="Shell.BackgroundColor" Value="{StaticResource PrimaryDark}" />
-        <Setter Property="Shell.ForegroundColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="Shell.TitleColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="Shell.DisabledColor" Value="{StaticResource SoftSky}" />
-        <Setter Property="Shell.UnselectedColor" Value="{StaticResource SoftSky}" />
+        <Setter Property="Shell.ForegroundColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="Shell.TitleColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="Shell.DisabledColor" Value="{StaticResource PrimaryBlue}" />
+        <Setter Property="Shell.UnselectedColor" Value="{StaticResource SecondaryBlue}" />
         <Setter Property="Shell.NavBarHasShadow" Value="False" />
-        <Setter Property="Shell.TabBarBackgroundColor" Value="{StaticResource PrimaryDark}" />
-        <Setter Property="Shell.TabBarForegroundColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="Shell.TabBarTitleColor" Value="{StaticResource PureWhite}" />
-        <Setter Property="Shell.TabBarUnselectedColor" Value="{StaticResource SoftSky}" />
+        <Setter Property="Shell.TabBarBackgroundColor" Value="{StaticResource SecondaryDark}" />
+        <Setter Property="Shell.TabBarForegroundColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="Shell.TabBarTitleColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="Shell.TabBarUnselectedColor" Value="{StaticResource SecondaryBlue}" />
+    </Style>
+
+    <Style TargetType="NavigationPage">
+        <Setter Property="BarBackgroundColor" Value="{StaticResource PrimaryDark}" />
+        <Setter Property="BarTextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="IconColor" Value="{StaticResource LightAccent}" />
+    </Style>
+
+    <Style TargetType="TabbedPage">
+        <Setter Property="BarBackgroundColor" Value="{StaticResource SecondaryDark}" />
+        <Setter Property="BarTextColor" Value="{StaticResource LightAccent}" />
+        <Setter Property="UnselectedTabColor" Value="{StaticResource SecondaryBlue}" />
+        <Setter Property="SelectedTabColor" Value="{StaticResource LightAccent}" />
     </Style>
 
 </ResourceDictionary>

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewModels="clr-namespace:CampusPulse.ViewModels"
+             x:Class="CampusPulse.Views.EditPostPage"
+             x:DataType="viewModels:EditPostViewModel"
+             Background="{StaticResource DarkBackgroundGradient}"
+             Title="Edit Post">
+    <Grid>
+        <ScrollView IsVisible="{Binding IsLoaded}">
+            <VerticalStackLayout Padding="20"
+                                 Spacing="18">
+                <Label Text="Edit post"
+                       FontSize="28"
+                       FontAttributes="Bold"
+                       TextColor="{StaticResource LightAccent}" />
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Title"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource LightAccent}" />
+                    <Border Padding="10,2"
+                            BackgroundColor="{StaticResource SecondaryDark}"
+                            Stroke="{StaticResource SecondaryBlue}">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="8" />
+                        </Border.StrokeShape>
+                        <Entry Text="{Binding Title, Mode=TwoWay}"
+                               TextColor="{StaticResource LightAccent}"
+                               Placeholder="Post title"
+                               IsEnabled="{Binding CanInteract}"
+                               ReturnType="Next" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Description"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource LightAccent}" />
+                    <Border Padding="10,4"
+                            BackgroundColor="{StaticResource SecondaryDark}"
+                            Stroke="{StaticResource SecondaryBlue}">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="8" />
+                        </Border.StrokeShape>
+                        <Editor Text="{Binding Description, Mode=TwoWay}"
+                                TextColor="{StaticResource LightAccent}"
+                                Placeholder="Post description"
+                                AutoSize="TextChanges"
+                                MinimumHeightRequest="160"
+                                IsEnabled="{Binding CanInteract}" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <Label Text="{Binding ErrorMessage}"
+                       IsVisible="{Binding HasError}"
+                       TextColor="{StaticResource LightAccent}"
+                       FontAttributes="Bold" />
+
+                <Grid ColumnDefinitions="*,*"
+                      RowDefinitions="Auto,Auto"
+                      ColumnSpacing="12"
+                      RowSpacing="12">
+                    <Button Text="Save Post"
+                            Command="{Binding SavePostCommand}"
+                            IsEnabled="{Binding CanInteract}"
+                            BackgroundColor="{StaticResource PrimaryBlue}"
+                            TextColor="{StaticResource PrimaryDark}" />
+                    <Button Grid.Column="1"
+                            Text="Cancel"
+                            Command="{Binding CancelCommand}"
+                            IsEnabled="{Binding CanInteract}"
+                            Style="{StaticResource SecondaryButtonStyle}" />
+                    <Button Grid.Row="1"
+                            Grid.ColumnSpan="2"
+                            Text="Delete Post"
+                            Command="{Binding DeletePostCommand}"
+                            IsEnabled="{Binding CanInteract}"
+                            Style="{StaticResource DestructiveButtonStyle}" />
+                </Grid>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ActivityIndicator IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

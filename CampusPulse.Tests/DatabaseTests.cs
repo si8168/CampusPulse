@@ -1,4 +1,9 @@
-﻿using Xunit;
+﻿/* 
+Run this in console to test:
+dotnet test .\CampusPulse.Tests\CampusPulse.Tests.csproj
+*/
+
+using Xunit;
 using CampusPulse.Services;
 using CampusPulse.Models;
 
@@ -51,6 +56,25 @@ namespace CampusPulse.Tests
             #region Cleanup
             await db.DeleteAsync(retrievedUser);
             #endregion
+        }
+
+        [Fact]
+        public async Task Database_ShouldAssignSeededPostsToConfiguredAuthors()
+        {
+            var database = new AppDatabase();
+            var db = await database.GetConnectionAsync();
+
+            var users = (await db.Table<User>().ToListAsync())
+                .ToDictionary(user => user.UserId);
+            var seededPosts = (await db.Table<Post>().ToListAsync())
+                .Where(post => !string.IsNullOrWhiteSpace(post.SeedKey))
+                .ToDictionary(post => post.SeedKey!);
+
+            Assert.Equal("admin@campus.ac.nz", users[seededPosts["post-1"].UserId].Email);
+            Assert.Equal("student@campus.ac.nz", users[seededPosts["post-2"].UserId].Email);
+            Assert.Equal("student2@campus.ac.nz", users[seededPosts["post-3"].UserId].Email);
+            Assert.Equal("admin@campus.ac.nz", users[seededPosts["post-4"].UserId].Email);
+            Assert.Equal(3, seededPosts.Values.Select(post => post.UserId).Distinct().Count());
         }
     }
 }

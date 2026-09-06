@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:CampusPulse.ViewModels"
              x:Class="CampusPulse.Views.ProfilePage"
+             Background="{StaticResource DarkBackgroundGradient}"
              Title="My Profile">
 
     <ScrollView>
@@ -12,12 +13,12 @@
 
             <VerticalStackLayout Spacing="5">
                 <Label Text="Email Address" FontAttributes="Bold" FontSize="14" />
-                <Entry Text="{Binding Email}" IsReadOnly="True" TextColor="Gray" />
+                <Entry Text="{Binding Email}" IsReadOnly="True" TextColor="{StaticResource SecondaryBlue}" />
             </VerticalStackLayout>
 
             <VerticalStackLayout Spacing="5">
                 <Label Text="Role" FontAttributes="Bold" FontSize="14" />
-                <Entry Text="{Binding Role}" IsReadOnly="True" TextColor="Gray" />
+                <Entry Text="{Binding Role}" IsReadOnly="True" TextColor="{StaticResource SecondaryBlue}" />
             </VerticalStackLayout>
 
             <VerticalStackLayout Spacing="5">
@@ -25,11 +26,14 @@
                 <Entry Text="{Binding DisplayName, Mode=TwoWay}" Placeholder="Enter display name" />
             </VerticalStackLayout>
 
-            <Label Text="{Binding StatusMessage}" TextColor="DarkGreen" HorizontalOptions="Center" />
+            <Label Text="{Binding StatusMessage}" TextColor="{StaticResource LightAccent}" HorizontalOptions="Center" />
 
             <Button Text="Save Profile" Command="{Binding SaveProfileCommand}" />
 
-            <Button Text="Log Out" Command="{Binding LogoutCommand}" BackgroundColor="DarkRed" TextColor="White" Margin="0,20,0,0" />
+            <Button Text="Log Out"
+                    Command="{Binding LogoutCommand}"
+                    Style="{StaticResource DestructiveButtonStyle}"
+                    Margin="0,20,0,0" />
 
         </VerticalStackLayout>
     </ScrollView>

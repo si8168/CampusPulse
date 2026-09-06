@@ -3,6 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:CampusPulse.ViewModels"
              x:Class="CampusPulse.Views.LoginPage"
+             Background="{StaticResource DarkBackgroundGradient}"
+             Shell.FlyoutBehavior="Disabled"
+             Shell.NavBarIsVisible="False"
              Title="Login">
 
     <ScrollView>
@@ -12,12 +15,12 @@
                    FontSize="32" 
                    FontAttributes="Bold" 
                    HorizontalOptions="Center" 
-                   TextColor="#1F4E78" />
+                   TextColor="{StaticResource LightAccent}" />
 
             <Label Text="Sign in to your account" 
                    FontSize="16" 
                    HorizontalOptions="Center" 
-                   TextColor="Gray" />
+                   TextColor="{StaticResource SecondaryBlue}" />
 
             <Entry Placeholder="Email Address" 
                    Text="{Binding Email}" 
@@ -27,16 +30,21 @@
                    Text="{Binding Password}" 
                    IsPassword="True" />
 
+            <Label Text="{Binding ErrorMessage}"
+                   IsVisible="{Binding HasError}"
+                   TextColor="{StaticResource LightAccent}"
+                   HorizontalTextAlignment="Center" />
+
             <Button Text="Sign In" 
                     Command="{Binding LoginCommand}" 
-                    BackgroundColor="#1F4E78" 
-                    TextColor="White" 
+                    IsEnabled="{Binding IsNotBusy}"
+                    BackgroundColor="{StaticResource PrimaryBlue}"
+                    TextColor="{StaticResource PrimaryDark}"
                     CornerRadius="8" />
 
             <Button Text="Don't have an account? Register" 
                     Command="{Binding NavigateToRegisterCommand}" 
-                    BackgroundColor="Transparent" 
-                    TextColor="#1F4E78" />
+                    Style="{StaticResource GhostButtonStyle}" />
 
             <ActivityIndicator IsRunning="{Binding IsBusy}" 
                                IsVisible="{Binding IsBusy}" 

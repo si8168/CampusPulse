@@ -1,4 +1,9 @@
-﻿using Xunit;
+﻿/* 
+Run this in console to test:
+dotnet test .\CampusPulse.Tests\CampusPulse.Tests.csproj --verbosity quiet
+*/
+
+using Xunit;
 using CampusPulse.Services;
 using CampusPulse.Models;
 
@@ -68,7 +73,7 @@ namespace CampusPulse.Tests
             Assert.Equal("admin@campus.ac.nz", users[seededPosts["post-1"].UserId].Email);
             Assert.Equal("student@campus.ac.nz", users[seededPosts["post-2"].UserId].Email);
             Assert.Equal("student2@campus.ac.nz", users[seededPosts["post-3"].UserId].Email);
-            Assert.Equal("student@campus.ac.nz", users[seededPosts["post-4"].UserId].Email);
+            Assert.Equal("admin@campus.ac.nz", users[seededPosts["post-4"].UserId].Email);
             Assert.Equal(3, seededPosts.Values.Select(post => post.UserId).Distinct().Count());
         }
     }

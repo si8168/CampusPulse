@@ -1,4 +1,9 @@
-﻿using Xunit;
+﻿/* 
+Run this in console to test:
+dotnet test .\CampusPulse.Tests\CampusPulse.Tests.csproj --verbosity quiet
+*/
+
+using Xunit;
 using CampusPulse.ViewModels;
 using CampusPulse.Services;
 using CampusPulse.Models;

@@ -36,6 +36,9 @@ public static class MauiProgram
         builder.Services.AddSingleton<EventService>();
         builder.Services.AddSingleton<ModerationService>();
 
+        // App Shell setup with DI
+        builder.Services.AddSingleton<AppShell>();
+
         // Register Views & ViewModels
         builder.Services.AddTransient<LoginPage>();
         builder.Services.AddTransient<LoginViewModel>();

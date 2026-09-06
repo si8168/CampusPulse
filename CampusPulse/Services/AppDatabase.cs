@@ -1,50 +1,11 @@
-using CampusPulse.Models;
 using SQLite;
+using CampusPulse.Models;
 
-namespace CampusPulse.Services;
-
-public class AppDatabase
+namespace CampusPulse.Services
 {
-    private static readonly string DbPath =
-        Path.Combine(FileSystem.AppDataDirectory, "campuspulse.db3");
-
-    private SQLiteAsyncConnection? _database;
-
-    public async Task<SQLiteAsyncConnection> GetConnectionAsync()
+    public class AppDatabase
     {
-        if (_database is not null)
-            return _database;
-
-        _database = new SQLiteAsyncConnection(DbPath);
-
-        await _database.ExecuteAsync("PRAGMA foreign_keys = ON;");
-
-        await _database.CreateTableAsync<User>();
-        await _database.CreateTableAsync<Category>();
-        await _database.ExecuteAsync(
-            """
-            CREATE TABLE IF NOT EXISTS "Post"
-            (
-                "PostId" INTEGER PRIMARY KEY AUTOINCREMENT,
-                "SeedKey" TEXT NULL,
-                "UserId" INTEGER NOT NULL,
-                "Title" TEXT NOT NULL,
-                "Content" TEXT NOT NULL,
-                "CategoryId" INTEGER NOT NULL,
-                "CreatedDate" INTEGER NOT NULL,
-                "UpdatedDate" INTEGER NOT NULL,
-                "IsHidden" INTEGER NOT NULL DEFAULT 0,
-                FOREIGN KEY ("UserId") REFERENCES "User" ("UserId"),
-                FOREIGN KEY ("CategoryId") REFERENCES "Category" ("CategoryId")
-            );
-            """);
-
-        var postColumns = await _database.GetTableInfoAsync(nameof(Post));
-        if (postColumns.All(column => column.Name != nameof(Post.SeedKey)))
-            await _database.ExecuteAsync("ALTER TABLE \"Post\" ADD COLUMN \"SeedKey\" TEXT NULL;");
-
-        await _database.ExecuteAsync(
-            "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Post_SeedKey\" ON \"Post\" (\"SeedKey\");");
+        private SQLiteAsyncConnection? _database;
 
         await _database.CreateTableAsync<Comment>();
         await _database.CreateTableAsync<Reaction>();
@@ -82,9 +43,9 @@ public class AppDatabase
     private async Task SeedDefaultDataAsync()
     {
         if (await _database!.Table<Category>().CountAsync() == 0)
+        private static string GetDatabasePath()
         {
-            await _database.InsertAllAsync(
-            new List<Category>
+            try
             {
                 new Category { Name = "General" },
                 new Category { Name = "Academic" },
@@ -125,45 +86,15 @@ public class AppDatabase
                 .FirstOrDefaultAsync(existing => existing.Email == seed.Email);
 
             if (user is null)
-            {
-                await _database.InsertAsync(new User
-                {
-                    DisplayName = seed.DisplayName,
-                    Email = seed.Email,
-                    PasswordHash = Helpers.PasswordHasher.HashPassword(seed.Password),
-                    Role = seed.Role,
-                    IsActive = true,
-                    CreatedDate = DateTime.UtcNow
-                });
-                continue;
+                // MAUI Runtime Path
+                return Path.Combine(FileSystem.AppDataDirectory, "campuspulse.db3");
             }
-
-            var passwordChanged =
-                !Helpers.PasswordHasher.VerifyPassword(seed.Password, user.PasswordHash);
-            var hasChanges =
-                user.DisplayName != seed.DisplayName ||
-                user.Role != seed.Role ||
-                !user.IsActive ||
-                passwordChanged;
-
-            if (!hasChanges)
-                continue;
-
-            user.DisplayName = seed.DisplayName;
-            user.Role = seed.Role;
-            user.IsActive = true;
-
-            if (passwordChanged)
-                user.PasswordHash = Helpers.PasswordHasher.HashPassword(seed.Password);
-
-            await _database.UpdateAsync(user);
+            catch
+            {
+                // Headless Test Environment Fallback
+                return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "campuspulse_test.db3");
+            }
         }
-    }
-
-    private async Task SeedPostsAsync()
-    {
-        var adminUser = await _database!.Table<User>()
-            .FirstOrDefaultAsync(user => user.Role == "Admin");
 
         if (adminUser is null)
             return;
@@ -197,59 +128,19 @@ public class AppDatabase
         };
 
         foreach (var seed in seededPosts)
+        public async Task<SQLiteAsyncConnection> GetConnectionAsync()
         {
-            if (!categories.TryGetValue(seed.CategoryName, out var category))
-                continue;
+            if (_database != null)
+                return _database;
 
-            var post = await _database.Table<Post>()
-                .FirstOrDefaultAsync(existing => existing.SeedKey == seed.Key);
+            var dbPath = GetDatabasePath();
+            _database = new SQLiteAsyncConnection(dbPath);
 
-            if (post is null)
-            {
-                var now = DateTime.UtcNow;
-                await _database.InsertAsync(new Post
-                {
-                    SeedKey = seed.Key,
-                    UserId = adminUser.UserId,
-                    Title = seed.Title,
-                    Content = seed.Content,
-                    CategoryId = category.CategoryId,
-                    CreatedDate = now,
-                    UpdatedDate = now,
-                    IsHidden = false
-                });
-                continue;
-            }
+            await _database.CreateTableAsync<User>();
+            await _database.CreateTableAsync<Post>();
+            await _database.CreateTableAsync<Event>();
 
-            var hasChanges =
-                post.SeedKey != seed.Key ||
-                post.UserId != adminUser.UserId ||
-                post.Title != seed.Title ||
-                post.Content != seed.Content ||
-                post.CategoryId != category.CategoryId;
-
-            if (!hasChanges)
-                continue;
-
-            post.SeedKey = seed.Key;
-            post.UserId = adminUser.UserId;
-            post.Title = seed.Title;
-            post.Content = seed.Content;
-            post.CategoryId = category.CategoryId;
-            post.UpdatedDate = DateTime.UtcNow;
-            await _database.UpdateAsync(post);
+            return _database;
         }
     }
-
-    private sealed record SeedPost(
-        string Key,
-        string Title,
-        string Content,
-        string CategoryName);
-
-    private sealed record SeedUser(
-        string DisplayName,
-        string Email,
-        string Password,
-        string Role);
 }

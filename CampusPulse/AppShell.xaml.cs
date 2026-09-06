@@ -1,6 +1,4 @@
-﻿using CampusPulse.Views;
-
-namespace CampusPulse;
+﻿namespace CampusPulse;
 
 public partial class AppShell : Shell
 {

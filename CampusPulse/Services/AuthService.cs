@@ -70,4 +70,9 @@ public class AuthService
     {
         CurrentUser = null;
     }
+
+    public void SetCurrentUserForTesting(User user)
+    {
+        CurrentUser = user;
+    }
 }

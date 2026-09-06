@@ -8,7 +8,7 @@ namespace CampusPulse.Tests
     public class AuthServiceTests
     {
         [Fact]
-        public void PasswordHasher_ShouldGenerateConsistentSha256Hash()
+        public void PasswordHasher_ShouldGenerateSaltedVerifiableHash()
         {
             // Arrange (SR-01)
             string rawPassword = "SecurePassword123!";
@@ -20,8 +20,12 @@ namespace CampusPulse.Tests
             // Assert
             Assert.NotNull(hash1);
             Assert.NotEmpty(hash1);
-            Assert.Equal(hash1, hash2);
+            Assert.NotEqual(hash1, hash2);
             Assert.NotEqual(rawPassword, hash1);
+            Assert.True(PasswordHasher.VerifyPassword(rawPassword, hash1));
+            Assert.True(PasswordHasher.VerifyPassword(rawPassword, hash2));
+            Assert.False(PasswordHasher.VerifyPassword("WrongPassword", hash1));
+            Assert.False(PasswordHasher.NeedsRehash(hash1));
         }
 
         [Fact]

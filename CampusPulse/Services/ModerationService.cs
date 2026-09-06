@@ -11,6 +11,25 @@ public class ModerationService
         _database = database;
     }
 
+    public async Task<(bool Success, string Message)> FlagPostAsync(int postId, string reason)
+    {
+        if (postId <= 0)
+            return (false, "Post not found.");
+
+        if (string.IsNullOrWhiteSpace(reason))
+            return (false, "Enter a reason for flagging this post.");
+
+        var connection = await _database.GetConnectionAsync();
+        var post = await connection.FindAsync<Post>(postId);
+        if (post is null)
+            return (false, "Post not found.");
+
+        post.IsFlagged = true;
+        return await connection.UpdateAsync(post) == 1
+            ? (true, "Post flagged successfully.")
+            : (false, "The post could not be flagged.");
+    }
+
     public async Task<PostReportContext?> GetPostReportContextAsync(
         int postId,
         int reportedByUserId)

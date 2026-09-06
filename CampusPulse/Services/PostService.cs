@@ -1,9 +1,9 @@
 using CampusPulse.Helpers;
 using CampusPulse.Models;
 
-namespace CampusPulse.Services
-{
-    public class PostService
+namespace CampusPulse.Services;
+
+public class PostService
     {
         private readonly AppDatabase _database;
 
@@ -14,24 +14,76 @@ namespace CampusPulse.Services
 
         public async Task<(bool Success, string Message)> CreatePostAsync(string title, string content, string category, User author)
         {
-            if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(content) || author == null)
-                return (false, "Title, content, and author are required.");
+            if (string.IsNullOrWhiteSpace(title) ||
+                string.IsNullOrWhiteSpace(content) ||
+                string.IsNullOrWhiteSpace(category) ||
+                author is null)
+            {
+                return (false, "Title, content, category, and author are required.");
+            }
 
             var db = await _database.GetConnectionAsync();
 
+            var storedAuthor = author.UserId > 0
+                ? await db.FindAsync<User>(author.UserId)
+                : null;
+
+            if (storedAuthor is null && !string.IsNullOrWhiteSpace(author.Email))
+            {
+                var normalizedEmail = author.Email.Trim().ToLowerInvariant();
+                storedAuthor = await db.Table<User>()
+                    .FirstOrDefaultAsync(user => user.Email == normalizedEmail);
+            }
+
+            if (storedAuthor is null)
+            {
+                storedAuthor = new User
+                {
+                    UserId = author.UserId,
+                    DisplayName = author.DisplayName.Trim(),
+                    Email = string.IsNullOrWhiteSpace(author.Email)
+                        ? $"user-{Guid.NewGuid():N}@campuspulse.local"
+                        : author.Email.Trim().ToLowerInvariant(),
+                    PasswordHash = PasswordHasher.HashPassword(Guid.NewGuid().ToString("N")),
+                    Role = author.Role,
+                    IsActive = author.IsActive,
+                    CreatedDate = author.CreatedDate
+                };
+
+                await db.InsertAsync(storedAuthor);
+            }
+
+            var categoryName = category.Trim();
+            var storedCategory = (await db.Table<Category>().ToListAsync())
+                .FirstOrDefault(existing =>
+                    string.Equals(existing.Name, categoryName, StringComparison.OrdinalIgnoreCase));
+
+            if (storedCategory is null)
+            {
+                storedCategory = new Category { Name = categoryName };
+                await db.InsertAsync(storedCategory);
+            }
+
+            var now = DateTime.UtcNow;
+
             var newPost = new Post
             {
-                Title = title,
-                Content = content,
-                Category = category,
-                AuthorId = author.UserId,
-                AuthorName = author.DisplayName,
-                CreatedDate = DateTime.UtcNow,
+                UserId = storedAuthor.UserId,
+                Title = title.Trim(),
+                Content = content.Trim(),
+                CategoryId = storedCategory.CategoryId,
+                Category = storedCategory.Name,
+                AuthorId = author.UserId > 0 ? author.UserId : storedAuthor.UserId,
+                AuthorName = author.DisplayName.Trim(),
+                CreatedDate = now,
+                UpdatedDate = now,
+                IsHidden = false,
                 IsFlagged = false
             };
 
-            await db.InsertAsync(newPost);
-            return (true, "Post created successfully.");
+            return await db.InsertAsync(newPost) == 1
+                ? (true, "Post created successfully.")
+                : (false, "The post could not be created.");
         }
 
         public async Task<List<Post>> GetVisiblePostsAsync(bool includeFlagged = false)
@@ -40,14 +92,17 @@ namespace CampusPulse.Services
 
             if (includeFlagged)
             {
-                return await db.Table<Post>().ToListAsync();
+                return await db.Table<Post>()
+                    .Where(post => post.IsHidden == false)
+                    .OrderByDescending(post => post.CreatedDate)
+                    .ToListAsync();
             }
 
             return await db.Table<Post>()
-                           .Where(p => !p.IsFlagged)
-                           .ToListAsync();
+                .Where(post => post.IsHidden == false && post.IsFlagged == false)
+                .OrderByDescending(post => post.CreatedDate)
+                .ToListAsync();
         }
-    }
 
     public async Task<List<Post>> GetPostsByUserAsync(int userId)
     {
@@ -319,16 +374,25 @@ namespace CampusPulse.Services
             return false;
 
         var connection = await _database.GetConnectionAsync();
+        var author = await connection.FindAsync<User>(userId);
+        var category = await connection.FindAsync<Category>(categoryId);
+        if (author is null || !author.IsActive || category is null)
+            return false;
+
         var now = DateTime.UtcNow;
         var post = new Post
         {
             UserId = userId,
-            Title = title,
-            Content = content,
+            Title = title.Trim(),
+            Content = content.Trim(),
             CategoryId = categoryId,
+            Category = category.Name,
             CreatedDate = now,
             UpdatedDate = now,
-            IsHidden = false
+            IsHidden = false,
+            AuthorId = author.UserId,
+            AuthorName = author.DisplayName,
+            IsFlagged = false
         };
 
         return await connection.InsertAsync(post) == 1;

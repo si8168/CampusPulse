@@ -62,6 +62,12 @@ public class AuthService
         if (!PasswordHasher.VerifyPassword(password, user.PasswordHash))
             return (false, "Invalid credentials.");
 
+        if (PasswordHasher.NeedsRehash(user.PasswordHash))
+        {
+            user.PasswordHash = PasswordHasher.HashPassword(password);
+            await db.UpdateAsync(user);
+        }
+
         CurrentUser = user;
         return (true, "Login successful.");
     }

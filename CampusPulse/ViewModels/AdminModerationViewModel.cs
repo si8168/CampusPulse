@@ -1,140 +1,194 @@
+using System.Collections.ObjectModel;
+using CampusPulse.Models;
+using CampusPulse.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
-public class AdministratorModerationViewModel
+namespace CampusPulse.ViewModels;
+
+/// <summary>Admin-only operations for reports, community content, and campus publishing.</summary>
+public partial class AdminModerationViewModel : ObservableObject
 {
-    // =========================================================
-    // POSTS
-    // =========================================================
+    private readonly AppDatabase _appDatabase;
+    private readonly ModerationService _moderationService;
+    private readonly AuthService _authService;
 
-    /// <summary>
-    /// Deletes a post made by a user.
-    /// Database deletion will be connected by the database developer.
-    /// </summary>
-    public async Task<bool> DeletePostAsync(int postId)
+    public ObservableCollection<Report> Reports { get; } = [];
+    public ObservableCollection<Post> Posts { get; } = [];
+    public ObservableCollection<Comment> Comments { get; } = [];
+    public ObservableCollection<User> Users { get; } = [];
+    public ObservableCollection<Category> Categories { get; } = [];
+    public ObservableCollection<Event> Events { get; } = [];
+
+    [ObservableProperty] private bool hasAccess;
+    [ObservableProperty] private bool isLoading;
+    [ObservableProperty] private Report? selectedReport;
+    [ObservableProperty] private Post? selectedPost;
+    [ObservableProperty] private Comment? selectedComment;
+    [ObservableProperty] private User? selectedUser;
+    [ObservableProperty] private Category? selectedCategory;
+    [ObservableProperty] private Event? selectedEvent;
+    [ObservableProperty] private string newCategoryName = string.Empty;
+    [ObservableProperty] private string newEventTitle = string.Empty;
+    [ObservableProperty] private string newEventLocation = string.Empty;
+    [ObservableProperty] private string newEventDescription = string.Empty;
+    [ObservableProperty] private string announcementTitle = string.Empty;
+    [ObservableProperty] private string announcementContent = string.Empty;
+
+    public bool IsAccessDenied => !HasAccess;
+
+    public AdminModerationViewModel(AppDatabase appDatabase, ModerationService moderationService, AuthService authService)
     {
-        // TODO:
-        // Connect this method to the database once the Post model
-        // and database service are available.
-
-        await Task.CompletedTask;
-
-        return true;
+        _appDatabase = appDatabase;
+        _moderationService = moderationService;
+        _authService = authService;
     }
 
-
-    // =========================================================
-    // REPORTS
-    // =========================================================
-
-    /// <summary>
-    /// Gets all reports submitted by users.
-    /// </summary>
-    public async Task<List<object>> GetReportsAsync()
+    public async Task LoadAsync()
     {
-        // TODO:
-        // Replace object with the project's Report model once available.
-        // Retrieve reports from the database here.
+        HasAccess = _authService.IsAdmin;
+        OnPropertyChanged(nameof(IsAccessDenied));
+        if (!HasAccess) return;
 
-        await Task.CompletedTask;
-
-        return new List<object>();
+        try
+        {
+            IsLoading = true;
+            var database = await _appDatabase.GetConnectionAsync();
+            await ReplaceAsync(Reports, await _moderationService.GetReportsAsync());
+            await ReplaceAsync(Posts, await database.Table<Post>().OrderByDescending(post => post.CreatedDate).ToListAsync());
+            await ReplaceAsync(Comments, await database.Table<Comment>().OrderByDescending(comment => comment.CreatedDate).ToListAsync());
+            await ReplaceAsync(Users, await database.Table<User>().OrderBy(user => user.DisplayName).ToListAsync());
+            await ReplaceAsync(Categories, await database.Table<Category>().OrderBy(category => category.Name).ToListAsync());
+            await ReplaceAsync(Events, await database.Table<Event>().OrderBy(eventItem => eventItem.EventDate).ToListAsync());
+        }
+        catch (Exception exception)
+        {
+            await Shell.Current.DisplayAlert("Admin moderation", $"Unable to load administration data: {exception.Message}", "OK");
+        }
+        finally { IsLoading = false; }
     }
 
+    [RelayCommand] private Task RefreshAsync() => LoadAsync();
 
-    /// <summary>
-    /// Gets reports that are still waiting for admin review.
-    /// </summary>
-    public async Task<List<object>> GetPendingReportsAsync()
+    [RelayCommand] private async Task ResolveReportAsync()
     {
-        // TODO:
-        // Replace object with the project's Report model.
-        // Retrieve reports where the status is Pending.
-
-        await Task.CompletedTask;
-
-        return new List<object>();
+        if (!CanManage() || SelectedReport is null) return;
+        await _moderationService.ResolveReportAsync(SelectedReport.ReportId);
+        await LoadAsync();
     }
 
-
-    /// <summary>
-    /// Marks a report as resolved after admin review.
-    /// </summary>
-    public async Task<bool> ResolveReportAsync(int reportId)
+    [RelayCommand] private async Task DismissReportAsync()
     {
-        // TODO:
-        // Update the report status in the database.
-
-        await Task.CompletedTask;
-
-        return true;
+        if (!CanManage() || SelectedReport is null) return;
+        await _moderationService.DismissReportAsync(SelectedReport.ReportId);
+        await LoadAsync();
     }
 
-
-    /// <summary>
-    /// Dismisses a report when no action is required.
-    /// </summary>
-    public async Task<bool> DismissReportAsync(int reportId)
+    [RelayCommand] private async Task RemoveReportedContentAsync()
     {
-        // TODO:
-        // Update the report status in the database.
-
-        await Task.CompletedTask;
-
-        return true;
+        if (!CanManage() || SelectedReport is null) return;
+        if (await _moderationService.HideContentAsync(SelectedReport.TargetType, SelectedReport.TargetId))
+            await LoadAsync();
     }
 
-
-    // =========================================================
-    // USER ACCOUNTS
-    // =========================================================
-
-    /// <summary>
-    /// Starts the password reset process for a user account.
-    /// </summary>
-    public async Task<bool> ResetPasswordAsync(int userId)
+    [RelayCommand] private async Task RemovePostAsync()
     {
-        // TODO:
-        // Connect this to the application's authentication system.
-        //
-        // Passwords should never be stored as plain text.
-        // The authentication system should generate a secure
-        // password-reset process or token.
-
-        await Task.CompletedTask;
-
-        return true;
+        if (!CanManage() || SelectedPost is null) return;
+        await _moderationService.HideContentAsync("Post", SelectedPost.PostId);
+        await LoadAsync();
     }
 
-
-    /// <summary>
-    /// Deactivates a user's account.
-    /// </summary>
-    public async Task<bool> DeactivateAccountAsync(int userId)
+    [RelayCommand] private async Task RemoveCommentAsync()
     {
-        // TODO:
-        // Update the user's account status in the database.
-        // The user should no longer be able to access the platform
-        // once their account has been deactivated.
-
-        await Task.CompletedTask;
-
-        return true;
+        if (!CanManage() || SelectedComment is null) return;
+        await _moderationService.HideContentAsync("Comment", SelectedComment.CommentId);
+        await LoadAsync();
     }
 
-
-    /// <summary>
-    /// Permanently deletes a user's account.
-    /// </summary>
-    public async Task<bool> DeleteAccountAsync(int userId)
+    [RelayCommand] private async Task DeactivateUserAsync()
     {
-        // TODO:
-        // Delete the user account from the database.
-        //
-        // The database developer should also handle any related
-        // posts, comments, reports, registrations or other data
-        // according to the project's privacy requirements.
+        if (!CanManage() || SelectedUser is null || SelectedUser.UserId == _authService.CurrentUser?.UserId) return;
+        var database = await _appDatabase.GetConnectionAsync();
+        SelectedUser.IsActive = false;
+        await database.UpdateAsync(SelectedUser);
+        await LoadAsync();
+    }
 
-        await Task.CompletedTask;
+    [RelayCommand] private async Task ToggleRestrictionAsync()
+    {
+        if (!CanManage() || SelectedUser is null || SelectedUser.UserId == _authService.CurrentUser?.UserId) return;
+        var database = await _appDatabase.GetConnectionAsync();
+        SelectedUser.IsRestricted = !SelectedUser.IsRestricted;
+        await database.UpdateAsync(SelectedUser);
+        await LoadAsync();
+    }
 
-        return true;
+    [RelayCommand] private async Task AddCategoryAsync()
+    {
+        if (!CanManage() || string.IsNullOrWhiteSpace(NewCategoryName)) return;
+        var database = await _appDatabase.GetConnectionAsync();
+        var name = NewCategoryName.Trim();
+        if (await database.Table<Category>().CountAsync(category => category.Name == name) != 0) return;
+        await database.InsertAsync(new Category { Name = name });
+        NewCategoryName = string.Empty;
+        await LoadAsync();
+    }
+
+    [RelayCommand] private async Task DeleteCategoryAsync()
+    {
+        if (!CanManage() || SelectedCategory is null) return;
+        var database = await _appDatabase.GetConnectionAsync();
+        if (await database.Table<Post>().CountAsync(post => post.CategoryId == SelectedCategory.CategoryId) != 0)
+        {
+            await Shell.Current.DisplayAlert("Category in use", "Move or remove its posts before deleting this category.", "OK");
+            return;
+        }
+        await database.DeleteAsync(SelectedCategory);
+        await LoadAsync();
+    }
+
+    [RelayCommand] private async Task AddEventAsync()
+    {
+        if (!CanManage() || string.IsNullOrWhiteSpace(NewEventTitle)) return;
+        var database = await _appDatabase.GetConnectionAsync();
+        await database.InsertAsync(new Event
+        {
+            Title = NewEventTitle.Trim(), Location = NewEventLocation.Trim(), Description = NewEventDescription.Trim(),
+            EventDate = DateTime.UtcNow, CreatedDate = DateTime.UtcNow, CreatedByUserId = _authService.CurrentUser!.UserId
+        });
+        NewEventTitle = NewEventLocation = NewEventDescription = string.Empty;
+        await LoadAsync();
+    }
+
+    [RelayCommand] private async Task DeleteEventAsync()
+    {
+        if (!CanManage() || SelectedEvent is null) return;
+        var database = await _appDatabase.GetConnectionAsync();
+        await database.DeleteAsync(SelectedEvent);
+        await LoadAsync();
+    }
+
+    [RelayCommand] private async Task PublishAnnouncementAsync()
+    {
+        if (!CanManage() || string.IsNullOrWhiteSpace(AnnouncementTitle) || string.IsNullOrWhiteSpace(AnnouncementContent)) return;
+        var database = await _appDatabase.GetConnectionAsync();
+        var category = await database.Table<Category>().FirstOrDefaultAsync(item => item.Name == "Campus Announcements");
+        if (category is null)
+        {
+            category = new Category { Name = "Campus Announcements" };
+            await database.InsertAsync(category);
+        }
+        var now = DateTime.UtcNow;
+        await database.InsertAsync(new Post { UserId = _authService.CurrentUser!.UserId, CategoryId = category.CategoryId, Title = AnnouncementTitle.Trim(), Content = AnnouncementContent.Trim(), CreatedDate = now, UpdatedDate = now });
+        AnnouncementTitle = AnnouncementContent = string.Empty;
+        await LoadAsync();
+    }
+
+    private bool CanManage() => HasAccess && _authService.IsAdmin;
+    private static Task ReplaceAsync<T>(ObservableCollection<T> destination, IEnumerable<T> values)
+    {
+        destination.Clear();
+        foreach (var value in values) destination.Add(value);
+        return Task.CompletedTask;
     }
 }

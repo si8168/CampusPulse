@@ -6,18 +6,21 @@ namespace CampusPulse.Services;
 /// Manages content moderation, reporting, and review workflows.
 public class ModerationService
 {
-	private readonly SQLiteAsyncConnection _database;
+	private readonly AppDatabase _appDatabase;
 
-	public ModerationService(SQLiteAsyncConnection database)
+	public ModerationService(AppDatabase appDatabase)
 	{
-		_database = database;
+		_appDatabase = appDatabase;
 	}
+
+	private Task<SQLiteAsyncConnection> GetDatabaseAsync() => _appDatabase.GetConnectionAsync();
 
 	#region Reporting
 
 	/// Creates a new report for flagged content.
 	public async Task<int> CreateReportAsync(int reportedByUserId, string targetType, int targetId, string reason)
 	{
+		var database = await GetDatabaseAsync();
 		if (string.IsNullOrWhiteSpace(reason))
 			throw new ArgumentException("Report reason cannot be empty.", nameof(reason));
 
@@ -25,7 +28,7 @@ public class ModerationService
 			throw new ArgumentException($"Invalid target type: {targetType}", nameof(targetType));
 
 		// Check for duplicate reports from same user on same content
-		var existingReport = await _database.Table<Report>()
+		var existingReport = await database.Table<Report>()
 			.FirstOrDefaultAsync(r =>
 				r.ReportedByUserId == reportedByUserId &&
 				r.TargetType == targetType &&
@@ -45,14 +48,15 @@ public class ModerationService
 			CreatedDate = DateTime.UtcNow
 		};
 
-		await _database.InsertAsync(report);
+		await database.InsertAsync(report);
 		return report.ReportId;
 	}
 
 	/// Retrieves all reports with optional filtering.
 	public async Task<List<Report>> GetReportsAsync(string? status = null)
 	{
-		var query = _database.Table<Report>();
+		var database = await GetDatabaseAsync();
+		var query = database.Table<Report>();
 
 		if (!string.IsNullOrEmpty(status))
 			query = query.Where(r => r.Status == status);
@@ -65,7 +69,8 @@ public class ModerationService
 	/// Retrieves reports by status.
 	public async Task<List<Report>> GetReportsByStatusAsync(string status)
 	{
-		return await _database.Table<Report>()
+		var database = await GetDatabaseAsync();
+		return await database.Table<Report>()
 			.Where(r => r.Status == status)
 			.OrderByDescending(r => r.CreatedDate)
 			.ToListAsync();
@@ -74,7 +79,8 @@ public class ModerationService
 	/// Retrieves reports for a specific content item.
 	public async Task<List<Report>> GetReportsForContentAsync(string targetType, int targetId)
 	{
-		return await _database.Table<Report>()
+		var database = await GetDatabaseAsync();
+		return await database.Table<Report>()
 			.Where(r => r.TargetType == targetType && r.TargetId == targetId)
 			.OrderByDescending(r => r.CreatedDate)
 			.ToListAsync();
@@ -83,7 +89,8 @@ public class ModerationService
 	/// Gets a specific report by ID.
 	public async Task<Report?> GetReportByIdAsync(int reportId)
 	{
-		return await _database.Table<Report>()
+		var database = await GetDatabaseAsync();
+		return await database.Table<Report>()
 			.FirstOrDefaultAsync(r => r.ReportId == reportId);
 	}
 
@@ -102,7 +109,8 @@ public class ModerationService
 			return false;
 
 		report.Status = newStatus;
-		await _database.UpdateAsync(report);
+		var database = await GetDatabaseAsync();
+		await database.UpdateAsync(report);
 		return true;
 	}
 
@@ -121,16 +129,17 @@ public class ModerationService
 	/// Hides a post due to violations.
 	public async Task<bool> HideContentAsync(string targetType, int targetId)
 	{
+		var database = await GetDatabaseAsync();
 		if (targetType == "Post")
 		{
-			var post = await _database.Table<Post>()
+			var post = await database.Table<Post>()
 				.FirstOrDefaultAsync(p => p.PostId == targetId);
 
 			if (post == null)
 				return false;
 
 			post.IsHidden = true;
-			await _database.UpdateAsync(post);
+			await database.UpdateAsync(post);
 
 			// Resolve all reports for this content
 			var reports = await GetReportsForContentAsync("Post", targetId);
@@ -142,23 +151,35 @@ public class ModerationService
 			return true;
 		}
 
-		// Add support for other content types as needed
+		if (targetType == "Comment")
+		{
+			var comment = await database.Table<Comment>()
+				.FirstOrDefaultAsync(c => c.CommentId == targetId);
+			if (comment == null) return false;
+
+			await database.DeleteAsync(comment);
+			foreach (var report in (await GetReportsForContentAsync("Comment", targetId)).Where(r => r.Status == "Pending"))
+				await ResolveReportAsync(report.ReportId);
+			return true;
+		}
+
 		return false;
 	}
 
 	/// Unhides previously hidden content.
 	public async Task<bool> UnhideContentAsync(string targetType, int targetId)
 	{
+		var database = await GetDatabaseAsync();
 		if (targetType == "Post")
 		{
-			var post = await _database.Table<Post>()
+			var post = await database.Table<Post>()
 				.FirstOrDefaultAsync(p => p.PostId == targetId);
 
 			if (post == null)
 				return false;
 
 			post.IsHidden = false;
-			await _database.UpdateAsync(post);
+			await database.UpdateAsync(post);
 			return true;
 		}
 
@@ -181,14 +202,16 @@ public class ModerationService
 	/// Gets the count of pending reports.
 	public async Task<int> GetPendingReportCountAsync()
 	{
-		return await _database.Table<Report>()
+		var database = await GetDatabaseAsync();
+		return await database.Table<Report>()
 			.CountAsync(r => r.Status == "Pending");
 	}
 
 	/// Gets the count of resolved reports.
 	public async Task<int> GetResolvedReportCountAsync()
 	{
-		return await _database.Table<Report>()
+		var database = await GetDatabaseAsync();
+		return await database.Table<Report>()
 			.CountAsync(r => r.Status == "Resolved");
 	}
 
@@ -216,7 +239,8 @@ public class ModerationService
 	/// Gets reports created within a specific date range.
 	public async Task<List<Report>> GetReportsInDateRangeAsync(DateTime startDate, DateTime endDate)
 	{
-		return await _database.Table<Report>()
+		var database = await GetDatabaseAsync();
+		return await database.Table<Report>()
 			.Where(r => r.CreatedDate >= startDate && r.CreatedDate <= endDate)
 			.OrderByDescending(r => r.CreatedDate)
 			.ToListAsync();

@@ -8,6 +8,7 @@ namespace CampusPulse.ViewModels;
 public partial class AdminDashboardViewModel : ObservableObject
 {
 	private readonly ModerationService _moderationService;
+	private readonly AuthService _authService;
 
 	[ObservableProperty]
 	private ModerationDashboardMetrics? metrics;
@@ -36,14 +37,20 @@ public partial class AdminDashboardViewModel : ObservableObject
 	[ObservableProperty]
 	private string selectedDateRange = "All Time";
 
-	public AdminDashboardViewModel(ModerationService moderationService)
+	public AdminDashboardViewModel(ModerationService moderationService, AuthService authService)
 	{
 		_moderationService = moderationService;
+		_authService = authService;
 	}
 
 	[RelayCommand]
 	public async Task LoadDashboardAsync()
 	{
+		if (!_authService.IsAdmin)
+		{
+			await Shell.Current.DisplayAlert("Admin access required", "Please sign in with an administrator account.", "OK");
+			return;
+		}
 		try
 		{
 			IsLoading = true;

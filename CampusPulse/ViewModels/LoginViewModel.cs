@@ -33,7 +33,7 @@ public partial class LoginViewModel : ObservableObject
 
         if (success)
         {
-            await Shell.Current.GoToAsync("//FeedPage");
+            await Shell.Current.GoToAsync(_authService.IsAdmin ? "//AdminDashboardPage" : "//FeedPage");
         }
         else
         {

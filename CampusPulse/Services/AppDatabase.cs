@@ -20,6 +20,9 @@ public class AppDatabase
         await _database.ExecuteAsync("PRAGMA foreign_keys = ON;");
 
         await _database.CreateTableAsync<User>();
+        var userColumns = await _database.GetTableInfoAsync(nameof(User));
+        if (userColumns.All(column => column.Name != nameof(User.IsRestricted)))
+            await _database.ExecuteAsync("ALTER TABLE \"User\" ADD COLUMN \"IsRestricted\" INTEGER NOT NULL DEFAULT 0;");
         await _database.CreateTableAsync<Category>();
         await _database.ExecuteAsync(
             """

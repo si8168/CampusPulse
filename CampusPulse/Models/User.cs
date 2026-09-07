@@ -17,5 +17,7 @@ public class User
 
     public bool IsActive { get; set; } = true;
 
+    public bool IsRestricted { get; set; }
+
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 }

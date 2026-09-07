@@ -2,102 +2,47 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="CampusPulse.Views.AdminModerationPage"
-             Title="Admin Moderation">
+             Title="Admin moderation">
+    <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsLoading}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="12">
+                <Label Text="Admin moderation" FontSize="26" FontAttributes="Bold" />
+                <Label Text="Review reports, moderate content, and manage the campus community." TextColor="Gray" />
 
-    <ScrollView>
-        <VerticalStackLayout
-            Padding="25"
-            Spacing="15">
+                <VerticalStackLayout IsVisible="{Binding HasAccess}" Spacing="16">
+                    <Label Text="Reported content" FontSize="20" FontAttributes="Bold" />
+                    <CollectionView ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport}" SelectionMode="Single" HeightRequest="230">
+                        <CollectionView.ItemTemplate><DataTemplate><Border Padding="10" Margin="0,3" Stroke="#DDDDDD"><VerticalStackLayout><Label Text="{Binding TargetType, StringFormat='Reported {0}'}" FontAttributes="Bold" /><Label Text="{Binding Reason}" /><Label Text="{Binding Status}" TextColor="Gray" /></VerticalStackLayout></Border></DataTemplate></CollectionView.ItemTemplate>
+                    </CollectionView>
+                    <HorizontalStackLayout Spacing="8"><Button Text="Resolve" Command="{Binding ResolveReportCommand}" /><Button Text="Dismiss" Command="{Binding DismissReportCommand}" /><Button Text="Remove reported content" Command="{Binding RemoveReportedContentCommand}" /></HorizontalStackLayout>
 
-            <!-- PAGE TITLE -->
-            <Label
-                Text="Admin Moderation"
-                FontSize="28"
-                FontAttributes="Bold"
-                HorizontalOptions="Center"
-                Margin="0,10,0,10" />
+                    <Label Text="Posts and comments" FontSize="20" FontAttributes="Bold" />
+                    <CollectionView ItemsSource="{Binding Posts}" SelectedItem="{Binding SelectedPost}" SelectionMode="Single" HeightRequest="150"><CollectionView.ItemTemplate><DataTemplate><Label Padding="8" Text="{Binding Title}" /></DataTemplate></CollectionView.ItemTemplate></CollectionView>
+                    <Button Text="Remove selected post" Command="{Binding RemovePostCommand}" />
+                    <CollectionView ItemsSource="{Binding Comments}" SelectedItem="{Binding SelectedComment}" SelectionMode="Single" HeightRequest="150"><CollectionView.ItemTemplate><DataTemplate><Label Padding="8" Text="{Binding Content}" /></DataTemplate></CollectionView.ItemTemplate></CollectionView>
+                    <Button Text="Remove selected comment" Command="{Binding RemoveCommentCommand}" />
 
-            <Label
-                Text="Manage posts, reports and user accounts."
-                FontSize="16"
-                HorizontalOptions="Center"
-                HorizontalTextAlignment="Center"
-                Margin="0,0,0,15" />
+                    <Label Text="Users" FontSize="20" FontAttributes="Bold" />
+                    <CollectionView ItemsSource="{Binding Users}" SelectedItem="{Binding SelectedUser}" SelectionMode="Single" HeightRequest="180"><CollectionView.ItemTemplate><DataTemplate><Label Padding="8" Text="{Binding DisplayName}" /></DataTemplate></CollectionView.ItemTemplate></CollectionView>
+                    <HorizontalStackLayout Spacing="8"><Button Text="Deactivate" Command="{Binding DeactivateUserCommand}" /><Button Text="Restrict / restore" Command="{Binding ToggleRestrictionCommand}" /></HorizontalStackLayout>
 
+                    <Label Text="Categories" FontSize="20" FontAttributes="Bold" />
+                    <HorizontalStackLayout><Entry Placeholder="New category" Text="{Binding NewCategoryName}" HorizontalOptions="FillAndExpand" /><Button Text="Add" Command="{Binding AddCategoryCommand}" /></HorizontalStackLayout>
+                    <CollectionView ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" SelectionMode="Single" HeightRequest="120"><CollectionView.ItemTemplate><DataTemplate><Label Padding="8" Text="{Binding Name}" /></DataTemplate></CollectionView.ItemTemplate></CollectionView>
+                    <Button Text="Delete selected category" Command="{Binding DeleteCategoryCommand}" />
 
-            <!-- ================================================= -->
-            <!-- POSTS -->
-            <!-- ================================================= -->
+                    <Label Text="Events" FontSize="20" FontAttributes="Bold" />
+                    <Entry Placeholder="Event title" Text="{Binding NewEventTitle}" /><Entry Placeholder="Location" Text="{Binding NewEventLocation}" /><Editor Placeholder="Description" Text="{Binding NewEventDescription}" AutoSize="TextChanges" />
+                    <Button Text="Publish event" Command="{Binding AddEventCommand}" />
+                    <CollectionView ItemsSource="{Binding Events}" SelectedItem="{Binding SelectedEvent}" SelectionMode="Single" HeightRequest="150"><CollectionView.ItemTemplate><DataTemplate><Label Padding="8" Text="{Binding Title}" /></DataTemplate></CollectionView.ItemTemplate></CollectionView>
+                    <Button Text="Delete selected event" Command="{Binding DeleteEventCommand}" />
 
-            <Label
-                Text="Posts"
-                FontSize="22"
-                FontAttributes="Bold"
-                Margin="0,10,0,0" />
-
-            <Button
-                Text="Delete Post"
-                Clicked="DeletePost_Clicked"
-                HorizontalOptions="Fill" />
-
-
-            <!-- ================================================= -->
-            <!-- REPORTS -->
-            <!-- ================================================= -->
-
-            <Label
-                Text="Reports"
-                FontSize="22"
-                FontAttributes="Bold"
-                Margin="0,15,0,0" />
-
-            <Button
-                Text="View Reports"
-                Clicked="ViewReports_Clicked"
-                HorizontalOptions="Fill" />
-
-            <Button
-                Text="View Pending Reports"
-                Clicked="ViewPendingReports_Clicked"
-                HorizontalOptions="Fill" />
-
-            <Button
-                Text="Resolve Report"
-                Clicked="ResolveReport_Clicked"
-                HorizontalOptions="Fill" />
-
-            <Button
-                Text="Dismiss Report"
-                Clicked="DismissReport_Clicked"
-                HorizontalOptions="Fill" />
-
-
-            <!-- ================================================= -->
-            <!-- USER ACCOUNTS -->
-            <!-- ================================================= -->
-
-            <Label
-                Text="User Accounts"
-                FontSize="22"
-                FontAttributes="Bold"
-                Margin="0,15,0,0" />
-
-            <Button
-                Text="Reset User Password"
-                Clicked="ResetPassword_Clicked"
-                HorizontalOptions="Fill" />
-
-            <Button
-                Text="Deactivate User Account"
-                Clicked="DeactivateAccount_Clicked"
-                HorizontalOptions="Fill" />
-
-            <Button
-                Text="Delete User Account"
-                Clicked="DeleteAccount_Clicked"
-                HorizontalOptions="Fill" />
-
-        </VerticalStackLayout>
-    </ScrollView>
-
+                    <Label Text="Official announcement" FontSize="20" FontAttributes="Bold" />
+                    <Entry Placeholder="Announcement title" Text="{Binding AnnouncementTitle}" /><Editor Placeholder="Message for all students" Text="{Binding AnnouncementContent}" AutoSize="TextChanges" />
+                    <Button Text="Publish official announcement" Command="{Binding PublishAnnouncementCommand}" />
+                </VerticalStackLayout>
+                <Label IsVisible="{Binding IsAccessDenied}" Text="Administrator access is required to use this area." TextColor="DarkRed" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
 </ContentPage>

@@ -43,6 +43,10 @@ public static class MauiProgram
         builder.Services.AddTransient<RegisterPage>();
         builder.Services.AddTransient<ProfileViewModel>();
         builder.Services.AddTransient<ProfilePage>();
+        builder.Services.AddTransient<AdminDashboardViewModel>();
+        builder.Services.AddTransient<AdminDashboardPage>();
+        builder.Services.AddTransient<AdminModerationViewModel>();
+        builder.Services.AddTransient<AdminModerationPage>();
 
         return builder.Build();
     }

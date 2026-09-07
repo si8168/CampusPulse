@@ -153,7 +153,7 @@ public class AppDatabase
         await SeedPostsAsync(database);
     }
 
-    private static async Task SeedCategoriesAsync(SQLiteAsyncConnection database) // Add new seeded categories here
+    private static async Task SeedCategoriesAsync(SQLiteAsyncConnection database)
     {
         var categoryNames = new[]
         {
@@ -175,9 +175,9 @@ public class AppDatabase
         }
     }
 
-    private static async Task SeedUsersAsync(SQLiteAsyncConnection database) // Add new seeded users here
+    private static async Task SeedUsersAsync(SQLiteAsyncConnection database)
     {
-        var seededUsers = new[] // (DisplayName | Email | Password | Role)
+        var seededUsers = new[]
         {
             new SeedUser("Admin", "admin@campus.ac.nz", "Admin123!", "Admin"),
             new SeedUser("Student", "student@campus.ac.nz", "Student123!", "Student"),
@@ -189,6 +189,7 @@ public class AppDatabase
             var user = await database.Table<User>()
                 .FirstOrDefaultAsync(existing => existing.Email == seed.Email);
 
+            // Fast Check: Only hash password and insert if the user does not exist in SQLite
             if (user is null)
             {
                 await database.InsertAsync(new User
@@ -200,31 +201,7 @@ public class AppDatabase
                     IsActive = true,
                     CreatedDate = DateTime.UtcNow
                 });
-                continue;
             }
-
-            var passwordChanged =
-                !Helpers.PasswordHasher.VerifyPassword(seed.Password, user.PasswordHash);
-            var passwordNeedsRehash =
-                !passwordChanged && Helpers.PasswordHasher.NeedsRehash(user.PasswordHash);
-            var hasChanges =
-                user.DisplayName != seed.DisplayName ||
-                user.Role != seed.Role ||
-                !user.IsActive ||
-                passwordChanged ||
-                passwordNeedsRehash;
-
-            if (!hasChanges)
-                continue;
-
-            user.DisplayName = seed.DisplayName;
-            user.Role = seed.Role;
-            user.IsActive = true;
-
-            if (passwordChanged || passwordNeedsRehash)
-                user.PasswordHash = Helpers.PasswordHasher.HashPassword(seed.Password);
-
-            await database.UpdateAsync(user);
         }
     }
 
@@ -240,7 +217,7 @@ public class AppDatabase
         var categories = (await database.Table<Category>().ToListAsync())
             .ToDictionary(category => category.Name, StringComparer.OrdinalIgnoreCase);
 
-        var seededPosts = new[] // Add new seeded posts here (SeedKey | Title | Content | CategoryName | AuthorEmail)
+        var seededPosts = new[]
         {
             new SeedPost(
                 "post-1",
@@ -249,9 +226,9 @@ public class AppDatabase
                 "General",
                 "admin@campus.ac.nz"),
             new SeedPost(
-                "post-2", 
-                "Hi", 
-                "How do i use this app?", 
+                "post-2",
+                "Hi",
+                "How do i use this app?",
                 "Academic",
                 "student@campus.ac.nz"),
             new SeedPost(
@@ -279,6 +256,7 @@ public class AppDatabase
             var post = await database.Table<Post>()
                 .FirstOrDefaultAsync(existing => existing.SeedKey == seed.Key);
 
+            // Fast Check: Only insert if the post does not exist
             if (post is null)
             {
                 var now = DateTime.UtcNow;
@@ -297,30 +275,7 @@ public class AppDatabase
                     AuthorName = author.DisplayName,
                     IsFlagged = false
                 });
-                continue;
             }
-
-            var hasChanges =
-                post.UserId != author.UserId ||
-                post.Title != seed.Title ||
-                post.Content != seed.Content ||
-                post.CategoryId != category.CategoryId ||
-                post.Category != category.Name ||
-                post.AuthorId != author.UserId ||
-                post.AuthorName != author.DisplayName;
-
-            if (!hasChanges)
-                continue;
-
-            post.UserId = author.UserId;
-            post.Title = seed.Title;
-            post.Content = seed.Content;
-            post.CategoryId = category.CategoryId;
-            post.Category = category.Name;
-            post.AuthorId = author.UserId;
-            post.AuthorName = author.DisplayName;
-            post.UpdatedDate = DateTime.UtcNow;
-            await database.UpdateAsync(post);
         }
     }
 

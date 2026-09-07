@@ -128,7 +128,9 @@ public class PostService
             return new Dictionary<int, string>();
 
         var connection = await _database.GetConnectionAsync();
-        var users = await connection.Table<User>().ToListAsync();
+        var users = await connection.Table<User>()
+            .Where(user => requestedUserIds.Contains(user.UserId))
+            .ToListAsync();
 
         return users
             .Where(user => requestedUserIds.Contains(user.UserId))

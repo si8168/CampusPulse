@@ -1,12 +1,157 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="CampusPulse.Views.EventsPage"
-             Title="EventsPage">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="CampusPulse.Views.EventsPage"
+    Title="Events">
+
+    <Grid
+        RowDefinitions="Auto,*"
+        Padding="0"
+        RowSpacing="0">
+
+        <!-- Search Bar -->
+        <VerticalStackLayout
+            Grid.Row="0"
+            Padding="16,12"
+            Spacing="8">
+
+            <SearchBar
+                x:Name="SearchBar"
+                Placeholder="Search events..."
+                SearchCommand="{Binding SearchEventsCommand}"
+                SearchCommandParameter="{Binding Source={x:Reference SearchBar}, Path=Text}"
+                CancelButtonColor="Gray" />
+
+        </VerticalStackLayout>
+
+        <!-- Events List -->
+        <RefreshView
+            Grid.Row="1"
+            Command="{Binding RefreshCommand}"
+            IsRefreshing="{Binding IsLoading}">
+
+            <CollectionView
+                ItemsSource="{Binding Events}"
+                SelectionMode="Single"
+                SelectionChangedCommand="{Binding SelectEventCommand}"
+                SelectionChangedCommandParameter="{Binding SelectedItem, Source={RelativeSource Self}}">
+
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout
+                        Orientation="Vertical"
+                        ItemSpacing="8" />
+                </CollectionView.ItemsLayout>
+
+                <CollectionView.ItemTemplate>
+
+                    <DataTemplate>
+
+                        <Border
+                            Margin="16,8"
+                            Padding="16"
+                            Stroke="#E0E0E0"
+                            StrokeThickness="1"
+                            BackgroundColor="White">
+
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="8" />
+                            </Border.StrokeShape>
+
+                            <VerticalStackLayout Spacing="8">
+
+                                <!-- Event Title -->
+                                <Label
+                                    Text="{Binding Title}"
+                                    FontSize="18"
+                                    FontAttributes="Bold"
+                                    TextColor="#1F1F1F" />
+
+                                <!-- Date and Time -->
+                                <HorizontalStackLayout Spacing="8">
+
+                                    <Label
+                                        Text="📅"
+                                        FontSize="14" />
+
+                                    <Label
+                                        Text="{Binding EventDate, StringFormat='{0:MMM dd, yyyy - HH:mm}'}"
+                                        FontSize="13"
+                                        TextColor="#555555"
+                                        VerticalOptions="Center" />
+
+                                </HorizontalStackLayout>
+
+                                <!-- Location -->
+                                <HorizontalStackLayout Spacing="8">
+
+                                    <Label
+                                        Text="📍"
+                                        FontSize="14" />
+
+                                    <Label
+                                        Text="{Binding Location}"
+                                        FontSize="13"
+                                        TextColor="#555555"
+                                        VerticalOptions="Center" />
+
+                                </HorizontalStackLayout>
+
+                                <!-- Description -->
+                                <Label
+                                    Text="{Binding Description}"
+                                    FontSize="12"
+                                    TextColor="#777777"
+                                    LineBreakMode="TailTruncation"
+                                    MaxLines="2" />
+
+                            </VerticalStackLayout>
+
+                        </Border>
+
+                    </DataTemplate>
+
+                </CollectionView.ItemTemplate>
+
+                <!-- Empty State -->
+                <CollectionView.EmptyView>
+
+                    <VerticalStackLayout
+                        Padding="20"
+                        Spacing="12"
+                        VerticalOptions="Center"
+                        HorizontalOptions="Center">
+
+                        <Label
+                            Text="No events found"
+                            FontSize="18"
+                            FontAttributes="Bold"
+                            HorizontalTextAlignment="Center" />
+
+                        <Label
+                            Text="Try adjusting your search or check back later"
+                            FontSize="14"
+                            TextColor="#999999"
+                            HorizontalTextAlignment="Center" />
+
+                    </VerticalStackLayout>
+
+                </CollectionView.EmptyView>
+
+            </CollectionView>
+
+        </RefreshView>
+
+        <!-- Loading Indicator -->
+        <ActivityIndicator
+            Grid.Row="1"
+            IsRunning="{Binding IsLoading}"
+            IsVisible="{Binding IsLoading}"
+            Color="#007AFF"
+            VerticalOptions="Center"
             HorizontalOptions="Center" />
-    </VerticalStackLayout>
+
+    </Grid>
+
 </ContentPage>

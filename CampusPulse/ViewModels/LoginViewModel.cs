@@ -63,7 +63,7 @@ namespace CampusPulse.ViewModels
 
                 if (Shell.Current is not null)
                 {
-                    await Shell.Current.GoToAsync("//FeedPage");
+                    await Shell.Current.GoToAsync(_authService.IsAdmin ? "//AdminDashboardPage" : "//FeedPage");
                 }
             }
             catch (Exception)
@@ -77,7 +77,7 @@ namespace CampusPulse.ViewModels
         }
 
         [RelayCommand]
-        private static async Task NavigateToRegisterAsync()
+        private async Task NavigateToRegisterAsync()
         {
             if (Shell.Current is not null)
             {

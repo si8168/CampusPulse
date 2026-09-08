@@ -13,5 +13,6 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(nameof(EditPostPage), typeof(EditPostPage));
         Routing.RegisterRoute(nameof(CreatePostPage), typeof(CreatePostPage));
         Routing.RegisterRoute(nameof(ReportPostPage), typeof(ReportPostPage));
+        Routing.RegisterRoute("adminmoderation", typeof(Views.AdminModerationPage));
     }
 }

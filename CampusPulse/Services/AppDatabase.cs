@@ -52,6 +52,10 @@ public class AppDatabase
         await database.ExecuteAsync("PRAGMA foreign_keys = ON;");
 
         await database.CreateTableAsync<User>();
+        var userColumns = await database.GetTableInfoAsync(nameof(User));
+        if (userColumns.All(column => column.Name != nameof(User.IsRestricted)))
+            await database.ExecuteAsync("ALTER TABLE \"User\" ADD COLUMN \"IsRestricted\" INTEGER NOT NULL DEFAULT 0;");
+
         await database.CreateTableAsync<Category>();
         await CreateOrMigratePostTableAsync(database);
         await database.CreateTableAsync<Comment>();
@@ -189,7 +193,6 @@ public class AppDatabase
             var user = await database.Table<User>()
                 .FirstOrDefaultAsync(existing => existing.Email == seed.Email);
 
-            // Fast Check: Only hash password and insert if the user does not exist in SQLite
             if (user is null)
             {
                 await database.InsertAsync(new User
@@ -256,7 +259,6 @@ public class AppDatabase
             var post = await database.Table<Post>()
                 .FirstOrDefaultAsync(existing => existing.SeedKey == seed.Key);
 
-            // Fast Check: Only insert if the post does not exist
             if (post is null)
             {
                 var now = DateTime.UtcNow;

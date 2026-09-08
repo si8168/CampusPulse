@@ -14,5 +14,16 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(nameof(CreatePostPage), typeof(CreatePostPage));
         Routing.RegisterRoute(nameof(ReportPostPage), typeof(ReportPostPage));
         Routing.RegisterRoute("adminmoderation", typeof(Views.AdminModerationPage));
+
+        // Default Admin tab to hidden on initial startup
+        UpdateAdminTabVisibility(false);
+    }
+
+    public void UpdateAdminTabVisibility(bool isAdmin)
+    {
+        if (AdminTab != null)
+        {
+            AdminTab.IsVisible = isAdmin;
+        }
     }
 }

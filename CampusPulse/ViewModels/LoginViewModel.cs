@@ -61,8 +61,9 @@ namespace CampusPulse.ViewModels
 
                 Password = string.Empty;
 
-                if (Shell.Current is not null)
+                if (Shell.Current is AppShell appShell)
                 {
+                    appShell.UpdateAdminTabVisibility(_authService.IsAdmin);
                     await Shell.Current.GoToAsync(_authService.IsAdmin ? "//AdminDashboardPage" : "//FeedPage");
                 }
             }

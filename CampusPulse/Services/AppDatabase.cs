@@ -1,6 +1,6 @@
 using CampusPulse.Models;
 using SQLite;
-
+// test
 namespace CampusPulse.Services;
 
 public class AppDatabase

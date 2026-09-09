@@ -3,322 +3,445 @@ using SQLite;
 
 namespace CampusPulse.Services;
 
-/// Manages content moderation, reporting, and review workflows.
 public class ModerationService
 {
-	private readonly AppDatabase _appDatabase;
+    private readonly AppDatabase _appDatabase;
 
-	public ModerationService(AppDatabase appDatabase)
-	{
-		_appDatabase = appDatabase;
-	}
+    public ModerationService(AppDatabase appDatabase)
+    {
+        _appDatabase = appDatabase;
+    }
 
-	private Task<SQLiteAsyncConnection> GetDatabaseAsync() => _appDatabase.GetConnectionAsync();
+    private Task<SQLiteAsyncConnection> GetDatabaseAsync() => _appDatabase.GetConnectionAsync();
 
-	#region Reporting
+    public async Task<(bool Success, string Message)> FlagPostAsync(int postId, string reason)
+    {
+        if (postId <= 0)
+            return (false, "Post not found.");
 
-	/// Creates a new report for flagged content.
-	public async Task<int> CreateReportAsync(int reportedByUserId, string targetType, int targetId, string reason)
-	{
-		var database = await GetDatabaseAsync();
-		if (string.IsNullOrWhiteSpace(reason))
-			throw new ArgumentException("Report reason cannot be empty.", nameof(reason));
+        if (string.IsNullOrWhiteSpace(reason))
+            return (false, "Enter a reason for flagging this post.");
 
-		if (!IsValidTargetType(targetType))
-			throw new ArgumentException($"Invalid target type: {targetType}", nameof(targetType));
+        var connection = await GetDatabaseAsync();
+        var post = await connection.FindAsync<Post>(postId);
+        if (post is null)
+            return (false, "Post not found.");
 
-		// Check for duplicate reports from same user on same content
-		var existingReport = await database.Table<Report>()
-			.FirstOrDefaultAsync(r =>
-				r.ReportedByUserId == reportedByUserId &&
-				r.TargetType == targetType &&
-				r.TargetId == targetId &&
-				r.Status == "Pending");
+        post.IsFlagged = true;
+        return await connection.UpdateAsync(post) == 1
+            ? (true, "Post flagged successfully.")
+            : (false, "The post could not be flagged.");
+    }
 
-		if (existingReport != null)
-			return existingReport.ReportId; // Return existing report ID
+    public async Task<PostReportContext?> GetPostReportContextAsync(int postId, int reportedByUserId)
+    {
+        if (postId <= 0 || reportedByUserId <= 0)
+            return null;
 
-		var report = new Report
-		{
-			ReportedByUserId = reportedByUserId,
-			TargetType = targetType,
-			TargetId = targetId,
-			Reason = reason,
-			Status = "Pending",
-			CreatedDate = DateTime.UtcNow
-		};
+        var connection = await GetDatabaseAsync();
+        var post = await connection.Table<Post>()
+            .FirstOrDefaultAsync(candidate => candidate.PostId == postId && !candidate.IsHidden);
 
-		await database.InsertAsync(report);
-		return report.ReportId;
-	}
+        if (post is null || post.UserId == reportedByUserId)
+            return null;
 
-	/// Retrieves all reports with optional filtering.
-	public async Task<List<Report>> GetReportsAsync(string? status = null)
-	{
-		var database = await GetDatabaseAsync();
-		var query = database.Table<Report>();
+        var reporter = await connection.Table<User>()
+            .FirstOrDefaultAsync(user => user.UserId == reportedByUserId && user.IsActive);
 
-		if (!string.IsNullOrEmpty(status))
-			query = query.Where(r => r.Status == status);
+        if (reporter is null)
+            return null;
 
-		return await query
-			.OrderByDescending(r => r.CreatedDate)
-			.ToListAsync();
-	}
+        var author = await connection.FindAsync<User>(post.UserId);
 
-	/// Retrieves reports by status.
-	public async Task<List<Report>> GetReportsByStatusAsync(string status)
-	{
-		var database = await GetDatabaseAsync();
-		return await database.Table<Report>()
-			.Where(r => r.Status == status)
-			.OrderByDescending(r => r.CreatedDate)
-			.ToListAsync();
-	}
+        return new PostReportContext(
+            post,
+            author?.DisplayName ?? "Unknown user",
+            reporter.DisplayName);
+    }
 
-	/// Retrieves reports for a specific content item.
-	public async Task<List<Report>> GetReportsForContentAsync(string targetType, int targetId)
-	{
-		var database = await GetDatabaseAsync();
-		return await database.Table<Report>()
-			.Where(r => r.TargetType == targetType && r.TargetId == targetId)
-			.OrderByDescending(r => r.CreatedDate)
-			.ToListAsync();
-	}
+    public async Task<(bool Success, string Message)> SubmitPostReportAsync(int postId, int reportedByUserId, string reason)
+    {
+        var trimmedReason = (reason ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(trimmedReason))
+            return (false, "Enter a reason for reporting this post.");
 
-	/// Gets a specific report by ID.
-	public async Task<Report?> GetReportByIdAsync(int reportId)
-	{
-		var database = await GetDatabaseAsync();
-		return await database.Table<Report>()
-			.FirstOrDefaultAsync(r => r.ReportId == reportId);
-	}
+        if (trimmedReason.Length > Report.MaximumReasonLength)
+            return (false, $"The reason must be {Report.MaximumReasonLength} characters or fewer.");
 
-	#endregion
+        var context = await GetPostReportContextAsync(postId, reportedByUserId);
+        if (context is null)
+            return (false, "This post is no longer available to report.");
 
-	#region Report Management
+        var connection = await GetDatabaseAsync();
+        var existingReport = await connection.Table<Report>()
+            .FirstOrDefaultAsync(report =>
+                report.ReportedByUserId == reportedByUserId &&
+                report.TargetType == Report.PostTargetType &&
+                report.TargetId == postId &&
+                report.Status == Report.PendingStatus);
 
-	/// Updates the status of a report (Pending, Resolved, Dismissed).
-	public async Task<bool> UpdateReportStatusAsync(int reportId, string newStatus)
-	{
-		if (!IsValidStatus(newStatus))
-			throw new ArgumentException($"Invalid status: {newStatus}", nameof(newStatus));
+        if (existingReport is not null)
+            return (false, "You have already submitted a report for this post.");
 
-		var report = await GetReportByIdAsync(reportId);
-		if (report == null)
-			return false;
+        var report = new Report
+        {
+            ReportedByUserId = reportedByUserId,
+            TargetType = Report.PostTargetType,
+            TargetId = postId,
+            Reason = trimmedReason,
+            Status = Report.PendingStatus,
+            CreatedDate = DateTime.UtcNow
+        };
 
-		report.Status = newStatus;
-		var database = await GetDatabaseAsync();
-		await database.UpdateAsync(report);
-		return true;
-	}
+        var wasInserted = await connection.InsertAsync(report) == 1;
+        return wasInserted
+            ? (true, "Your report has been submitted for review.")
+            : (false, "The report could not be submitted. Please try again.");
+    }
 
-	/// Marks a report as resolved after taking action.
-	public async Task<bool> ResolveReportAsync(int reportId)
-	{
-		return await UpdateReportStatusAsync(reportId, "Resolved");
-	}
+    public async Task<CommentReportContext?> GetCommentReportContextAsync(int commentId, int reportedByUserId)
+    {
+        if (commentId <= 0 || reportedByUserId <= 0)
+            return null;
 
-	/// Dismisses a report if no action is needed.
-	public async Task<bool> DismissReportAsync(int reportId)
-	{
-		return await UpdateReportStatusAsync(reportId, "Dismissed");
-	}
+        var connection = await GetDatabaseAsync();
+        var comment = await connection.FindAsync<Comment>(commentId);
+        if (comment is null || comment.UserId == reportedByUserId)
+            return null;
 
-	/// Hides a post due to violations.
-	public async Task<bool> HideContentAsync(string targetType, int targetId)
-	{
-		var database = await GetDatabaseAsync();
-		if (targetType == "Post")
-		{
-			var post = await database.Table<Post>()
-				.FirstOrDefaultAsync(p => p.PostId == targetId);
+        var post = await connection.Table<Post>()
+            .FirstOrDefaultAsync(candidate => candidate.PostId == comment.PostId && !candidate.IsHidden);
+        if (post is null)
+            return null;
 
-			if (post == null)
-				return false;
+        var reporter = await connection.Table<User>()
+            .FirstOrDefaultAsync(user => user.UserId == reportedByUserId && user.IsActive);
+        if (reporter is null)
+            return null;
 
-			post.IsHidden = true;
-			await database.UpdateAsync(post);
+        var author = await connection.FindAsync<User>(comment.UserId);
 
-			// Resolve all reports for this content
-			var reports = await GetReportsForContentAsync("Post", targetId);
-			foreach (var report in reports.Where(r => r.Status == "Pending"))
-			{
-				await ResolveReportAsync(report.ReportId);
-			}
+        return new CommentReportContext(
+            comment,
+            post,
+            author?.DisplayName ?? "Unknown user",
+            reporter.DisplayName);
+    }
 
-			return true;
-		}
+    public async Task<(bool Success, string Message)> SubmitCommentReportAsync(int commentId, int reportedByUserId, string reason)
+    {
+        var trimmedReason = (reason ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(trimmedReason))
+            return (false, "Enter a reason for reporting this comment.");
 
-		if (targetType == "Comment")
-		{
-			var comment = await database.Table<Comment>()
-				.FirstOrDefaultAsync(c => c.CommentId == targetId);
-			if (comment == null) return false;
+        if (trimmedReason.Length > Report.MaximumReasonLength)
+            return (false, $"The reason must be {Report.MaximumReasonLength} characters or fewer.");
 
-			await database.DeleteAsync(comment);
-			foreach (var report in (await GetReportsForContentAsync("Comment", targetId)).Where(r => r.Status == "Pending"))
-				await ResolveReportAsync(report.ReportId);
-			return true;
-		}
+        var context = await GetCommentReportContextAsync(commentId, reportedByUserId);
+        if (context is null)
+            return (false, "This comment is no longer available to report or belongs to your account.");
 
-		return false;
-	}
+        var connection = await GetDatabaseAsync();
+        var existingReport = await connection.Table<Report>()
+            .FirstOrDefaultAsync(report =>
+                report.ReportedByUserId == reportedByUserId &&
+                report.TargetType == Report.CommentTargetType &&
+                report.TargetId == commentId &&
+                report.Status == Report.PendingStatus);
 
-	/// Unhides previously hidden content.
-	public async Task<bool> UnhideContentAsync(string targetType, int targetId)
-	{
-		var database = await GetDatabaseAsync();
-		if (targetType == "Post")
-		{
-			var post = await database.Table<Post>()
-				.FirstOrDefaultAsync(p => p.PostId == targetId);
+        if (existingReport is not null)
+            return (false, "You have already submitted a report for this comment.");
 
-			if (post == null)
-				return false;
+        var report = new Report
+        {
+            ReportedByUserId = reportedByUserId,
+            TargetType = Report.CommentTargetType,
+            TargetId = commentId,
+            Reason = trimmedReason,
+            Status = Report.PendingStatus,
+            CreatedDate = DateTime.UtcNow
+        };
 
-			post.IsHidden = false;
-			await database.UpdateAsync(post);
-			return true;
-		}
+        var wasInserted = await connection.InsertAsync(report) == 1;
+        return wasInserted
+            ? (true, "Your report has been submitted for review.")
+            : (false, "The report could not be submitted. Please try again.");
+    }
 
-		return false;
-	}
+    public async Task<int> CreateReportAsync(int reportedByUserId, string targetType, int targetId, string reason)
+    {
+        var database = await GetDatabaseAsync();
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException("Report reason cannot be empty.", nameof(reason));
 
-	#endregion
+        if (!IsValidTargetType(targetType))
+            throw new ArgumentException($"Invalid target type: {targetType}", nameof(targetType));
 
-	#region Metrics & Dashboard
+        var existingReport = await database.Table<Report>()
+            .FirstOrDefaultAsync(r =>
+                r.ReportedByUserId == reportedByUserId &&
+                r.TargetType == targetType &&
+                r.TargetId == targetId &&
+                r.Status == "Pending");
 
-	/// Gets total count of reports by status.
-	public async Task<Dictionary<string, int>> GetReportCountsByStatusAsync()
-	{
-		var reports = await GetReportsAsync();
-		return reports
-			.GroupBy(r => r.Status)
-			.ToDictionary(g => g.Key, g => g.Count());
-	}
+        if (existingReport != null)
+            return existingReport.ReportId;
 
-	/// Gets the count of pending reports.
-	public async Task<int> GetPendingReportCountAsync()
-	{
-		var database = await GetDatabaseAsync();
-		return await database.Table<Report>()
-			.CountAsync(r => r.Status == "Pending");
-	}
+        var report = new Report
+        {
+            ReportedByUserId = reportedByUserId,
+            TargetType = targetType,
+            TargetId = targetId,
+            Reason = reason,
+            Status = "Pending",
+            CreatedDate = DateTime.UtcNow
+        };
 
-	/// Gets the count of resolved reports.
-	public async Task<int> GetResolvedReportCountAsync()
-	{
-		var database = await GetDatabaseAsync();
-		return await database.Table<Report>()
-			.CountAsync(r => r.Status == "Resolved");
-	}
+        await database.InsertAsync(report);
+        return report.ReportId;
+    }
 
-	/// Gets reports grouped by content type.
-	public async Task<Dictionary<string, int>> GetReportsByContentTypeAsync()
-	{
-		var reports = await GetReportsAsync();
-		return reports
-			.GroupBy(r => r.TargetType)
-			.ToDictionary(g => g.Key, g => g.Count());
-	}
+    public async Task<List<Report>> GetReportsAsync(string? status = null)
+    {
+        var database = await GetDatabaseAsync();
+        var query = database.Table<Report>();
 
-	/// Gets the most common report reasons.
-	public async Task<List<KeyValuePair<string, int>>> GetTopReportReasonsAsync(int topCount = 5)
-	{
-		var reports = await GetReportsAsync();
-		return reports
-			.GroupBy(r => r.Reason)
-			.OrderByDescending(g => g.Count())
-			.Take(topCount)
-			.Select(g => new KeyValuePair<string, int>(g.Key, g.Count()))
-			.ToList();
-	}
+        if (!string.IsNullOrEmpty(status))
+            query = query.Where(r => r.Status == status);
 
-	/// Gets reports created within a specific date range.
-	public async Task<List<Report>> GetReportsInDateRangeAsync(DateTime startDate, DateTime endDate)
-	{
-		var database = await GetDatabaseAsync();
-		return await database.Table<Report>()
-			.Where(r => r.CreatedDate >= startDate && r.CreatedDate <= endDate)
-			.OrderByDescending(r => r.CreatedDate)
-			.ToListAsync();
-	}
+        return await query
+            .OrderByDescending(r => r.CreatedDate)
+            .ToListAsync();
+    }
 
-	/// Gets users with the most reports filed against them.
-	public async Task<List<KeyValuePair<int, int>>> GetMostReportedUsersAsync(int topCount = 10)
-	{
-		var reports = await GetReportsAsync();
-		return reports
-			.GroupBy(r => r.ReportedByUserId)
-			.OrderByDescending(g => g.Count())
-			.Take(topCount)
-			.Select(g => new KeyValuePair<int, int>(g.Key, g.Count()))
-			.ToList();
-	}
+    public async Task<List<Report>> GetReportsByStatusAsync(string status)
+    {
+        var database = await GetDatabaseAsync();
+        return await database.Table<Report>()
+            .Where(r => r.Status == status)
+            .OrderByDescending(r => r.CreatedDate)
+            .ToListAsync();
+    }
 
-	/// Gets dashboard metrics for admin overview.
-	public async Task<ModerationDashboardMetrics> GetDashboardMetricsAsync()
-	{
-		var allReports = await GetReportsAsync();
-		var pendingCount = await GetPendingReportCountAsync();
-		var resolvedCount = await GetResolvedReportCountAsync();
-		var countsByStatus = await GetReportCountsByStatusAsync();
-		var countsByType = await GetReportsByContentTypeAsync();
-		var topReasons = await GetTopReportReasonsAsync(5);
+    public async Task<List<Report>> GetReportsForContentAsync(string targetType, int targetId)
+    {
+        var database = await GetDatabaseAsync();
+        return await database.Table<Report>()
+            .Where(r => r.TargetType == targetType && r.TargetId == targetId)
+            .OrderByDescending(r => r.CreatedDate)
+            .ToListAsync();
+    }
 
-		return new ModerationDashboardMetrics
-		{
-			TotalReports = allReports.Count,
-			PendingReports = pendingCount,
-			ResolvedReports = resolvedCount,
-			DismissedReports = countsByStatus.ContainsKey("Dismissed") ? countsByStatus["Dismissed"] : 0,
-			ReportsByStatus = countsByStatus,
-			ReportsByContentType = countsByType,
-			TopReportReasons = topReasons,
-			RecentReports = allReports.Take(10).ToList()
-		};
-	}
+    public async Task<Report?> GetReportByIdAsync(int reportId)
+    {
+        var database = await GetDatabaseAsync();
+        return await database.Table<Report>()
+            .FirstOrDefaultAsync(r => r.ReportId == reportId);
+    }
 
-	#endregion
+    public async Task<bool> UpdateReportStatusAsync(int reportId, string newStatus)
+    {
+        if (!IsValidStatus(newStatus))
+            throw new ArgumentException($"Invalid status: {newStatus}", nameof(newStatus));
 
-	#region Validation Helpers
+        var report = await GetReportByIdAsync(reportId);
+        if (report == null)
+            return false;
 
-	/// Validates if the target type is supported.
-	private static bool IsValidTargetType(string targetType)
-	{
-		return targetType switch
-		{
-			"Post" or "Comment" or "User" => true,
-			_ => false
-		};
-	}
+        report.Status = newStatus;
+        var database = await GetDatabaseAsync();
+        await database.UpdateAsync(report);
+        return true;
+    }
 
-	/// <summary>
-	/// Validates if the status is valid.
-	/// </summary>
-	private static bool IsValidStatus(string status)
-	{
-		return status switch
-		{
-			"Pending" or "Resolved" or "Dismissed" => true,
-			_ => false
-		};
-	}
+    public async Task<bool> ResolveReportAsync(int reportId)
+    {
+        return await UpdateReportStatusAsync(reportId, "Resolved");
+    }
 
-	#endregion
+    public async Task<bool> DismissReportAsync(int reportId)
+    {
+        return await UpdateReportStatusAsync(reportId, "Dismissed");
+    }
+
+    public async Task<bool> HideContentAsync(string targetType, int targetId)
+    {
+        var database = await GetDatabaseAsync();
+        if (targetType == "Post")
+        {
+            var post = await database.Table<Post>()
+                .FirstOrDefaultAsync(p => p.PostId == targetId);
+
+            if (post == null)
+                return false;
+
+            post.IsHidden = true;
+            await database.UpdateAsync(post);
+
+            var reports = await GetReportsForContentAsync("Post", targetId);
+            foreach (var report in reports.Where(r => r.Status == "Pending"))
+            {
+                await ResolveReportAsync(report.ReportId);
+            }
+
+            return true;
+        }
+
+        if (targetType == "Comment")
+        {
+            var comment = await database.Table<Comment>()
+                .FirstOrDefaultAsync(c => c.CommentId == targetId);
+            if (comment == null) return false;
+
+            await database.DeleteAsync(comment);
+            foreach (var report in (await GetReportsForContentAsync("Comment", targetId)).Where(r => r.Status == "Pending"))
+                await ResolveReportAsync(report.ReportId);
+            return true;
+        }
+
+        return false;
+    }
+
+    public async Task<bool> UnhideContentAsync(string targetType, int targetId)
+    {
+        var database = await GetDatabaseAsync();
+        if (targetType == "Post")
+        {
+            var post = await database.Table<Post>()
+                .FirstOrDefaultAsync(p => p.PostId == targetId);
+
+            if (post == null)
+                return false;
+
+            post.IsHidden = false;
+            await database.UpdateAsync(post);
+            return true;
+        }
+
+        return false;
+    }
+
+    public async Task<Dictionary<string, int>> GetReportCountsByStatusAsync()
+    {
+        var reports = await GetReportsAsync();
+        return reports
+            .GroupBy(r => r.Status)
+            .ToDictionary(g => g.Key, g => g.Count());
+    }
+
+    public async Task<int> GetPendingReportCountAsync()
+    {
+        var database = await GetDatabaseAsync();
+        return await database.Table<Report>()
+            .CountAsync(r => r.Status == "Pending");
+    }
+
+    public async Task<int> GetResolvedReportCountAsync()
+    {
+        var database = await GetDatabaseAsync();
+        return await database.Table<Report>()
+            .CountAsync(r => r.Status == "Resolved");
+    }
+
+    public async Task<Dictionary<string, int>> GetReportsByContentTypeAsync()
+    {
+        var reports = await GetReportsAsync();
+        return reports
+            .GroupBy(r => r.TargetType)
+            .ToDictionary(g => g.Key, g => g.Count());
+    }
+
+    public async Task<List<KeyValuePair<string, int>>> GetTopReportReasonsAsync(int topCount = 5)
+    {
+        var reports = await GetReportsAsync();
+        return reports
+            .GroupBy(r => r.Reason)
+            .OrderByDescending(g => g.Count())
+            .Take(topCount)
+            .Select(g => new KeyValuePair<string, int>(g.Key, g.Count()))
+            .ToList();
+    }
+
+    public async Task<List<Report>> GetReportsInDateRangeAsync(DateTime startDate, DateTime endDate)
+    {
+        var database = await GetDatabaseAsync();
+        return await database.Table<Report>()
+            .Where(r => r.CreatedDate >= startDate && r.CreatedDate <= endDate)
+            .OrderByDescending(r => r.CreatedDate)
+            .ToListAsync();
+    }
+
+    public async Task<List<KeyValuePair<int, int>>> GetMostReportedUsersAsync(int topCount = 10)
+    {
+        var reports = await GetReportsAsync();
+        return reports
+            .GroupBy(r => r.ReportedByUserId)
+            .OrderByDescending(g => g.Count())
+            .Take(topCount)
+            .Select(g => new KeyValuePair<int, int>(g.Key, g.Count()))
+            .ToList();
+    }
+
+    public async Task<ModerationDashboardMetrics> GetDashboardMetricsAsync()
+    {
+        var allReports = await GetReportsAsync();
+        var pendingCount = await GetPendingReportCountAsync();
+        var resolvedCount = await GetResolvedReportCountAsync();
+        var countsByStatus = await GetReportCountsByStatusAsync();
+        var countsByType = await GetReportsByContentTypeAsync();
+        var topReasons = await GetTopReportReasonsAsync(5);
+
+        return new ModerationDashboardMetrics
+        {
+            TotalReports = allReports.Count,
+            PendingReports = pendingCount,
+            ResolvedReports = resolvedCount,
+            DismissedReports = countsByStatus.TryGetValue("Dismissed", out var dismissed) ? dismissed : 0,
+            ReportsByStatus = countsByStatus,
+            ReportsByContentType = countsByType,
+            TopReportReasons = topReasons,
+            RecentReports = allReports.Take(10).ToList()
+        };
+    }
+
+    private static bool IsValidTargetType(string targetType)
+    {
+        return targetType switch
+        {
+            "Post" or "Comment" or "User" => true,
+            _ => false
+        };
+    }
+
+    private static bool IsValidStatus(string status)
+    {
+        return status switch
+        {
+            "Pending" or "Resolved" or "Dismissed" => true,
+            _ => false
+        };
+    }
 }
 
-/// Data transfer object for dashboard metrics.
+public record PostReportContext(
+    Post Post,
+    string AuthorDisplayName,
+    string ReporterDisplayName);
+
+public record CommentReportContext(
+    Comment Comment,
+    Post Post,
+    string AuthorDisplayName,
+    string ReporterDisplayName);
+
 public class ModerationDashboardMetrics
 {
-	public int TotalReports { get; set; }
-	public int PendingReports { get; set; }
-	public int ResolvedReports { get; set; }
-	public int DismissedReports { get; set; }
-	public Dictionary<string, int> ReportsByStatus { get; set; } = new();
-	public Dictionary<string, int> ReportsByContentType { get; set; } = new();
-	public List<KeyValuePair<string, int>> TopReportReasons { get; set; } = new();
-	public List<Report> RecentReports { get; set; } = new();
+    public int TotalReports { get; set; }
+    public int PendingReports { get; set; }
+    public int ResolvedReports { get; set; }
+    public int DismissedReports { get; set; }
+    public Dictionary<string, int> ReportsByStatus { get; set; } = new();
+    public Dictionary<string, int> ReportsByContentType { get; set; } = new();
+    public List<KeyValuePair<string, int>> TopReportReasons { get; set; } = new();
+    public List<Report> RecentReports { get; set; } = new();
 }

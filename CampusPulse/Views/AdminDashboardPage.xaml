@@ -5,7 +5,8 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
  x:Class="CampusPulse.Views.AdminDashboardPage"
  Title="Admin Dashboard"
- BackgroundColor="#F5F5F5">
+ Shell.NavBarIsVisible="False"
+ Background="{StaticResource DarkBackgroundGradient}">
 
     <Grid
     RowDefinitions="Auto,*"
@@ -17,18 +18,18 @@
         Grid.Row="0"
         Padding="16,12"
         Spacing="4"
-        BackgroundColor="White">
+        Background="{StaticResource PanelGradient}">
 
             <Label
             Text="Admin Dashboard"
             FontSize="24"
             FontAttributes="Bold"
-            TextColor="#1F1F1F" />
+            TextColor="{StaticResource LightAccent}" />
 
             <Label
             Text="Moderation Overview"
             FontSize="13"
-            TextColor="#999999" />
+            TextColor="{StaticResource SecondaryBlue}" />
 
         </VerticalStackLayout>
 
@@ -59,9 +60,9 @@
                         Grid.Row="0"
                         Grid.Column="0"
                         Padding="16"
-                        Stroke="#E0E0E0"
+                        Stroke="{StaticResource PrimaryBlue}"
                         StrokeThickness="1"
-                        BackgroundColor="White">
+                        Background="{StaticResource PanelGradient}">
 
                             <Border.StrokeShape>
                                 <RoundRectangle CornerRadius="8" />
@@ -73,13 +74,13 @@
                                 Text="📊 Total Reports"
                                 FontSize="12"
                                 FontAttributes="Bold"
-                                TextColor="#555555" />
+                                TextColor="{StaticResource SecondaryBlue}" />
 
                                 <Label
                                 Text="{Binding TotalReports}"
                                 FontSize="24"
                                 FontAttributes="Bold"
-                                TextColor="#007AFF" />
+                                TextColor="{StaticResource PrimaryBlue}" />
 
                             </VerticalStackLayout>
 
@@ -91,9 +92,9 @@
                         Grid.Row="0"
                         Grid.Column="1"
                         Padding="16"
-                        Stroke="#E0E0E0"
+                        Stroke="{StaticResource PrimaryBlue}"
                         StrokeThickness="1"
-                        BackgroundColor="White">
+                        Background="{StaticResource PanelGradient}">
 
                             <Border.StrokeShape>
                                 <RoundRectangle CornerRadius="8" />
@@ -105,13 +106,13 @@
                                 Text="⏳ Pending"
                                 FontSize="12"
                                 FontAttributes="Bold"
-                                TextColor="#555555" />
+                                TextColor="{StaticResource SecondaryBlue}" />
 
                                 <Label
                                 Text="{Binding PendingReports}"
                                 FontSize="24"
                                 FontAttributes="Bold"
-                                TextColor="#FF9500" />
+                                TextColor="{StaticResource Warning}" />
 
                             </VerticalStackLayout>
 
@@ -123,9 +124,9 @@
                         Grid.Row="1"
                         Grid.Column="0"
                         Padding="16"
-                        Stroke="#E0E0E0"
+                        Stroke="{StaticResource PrimaryBlue}"
                         StrokeThickness="1"
-                        BackgroundColor="White">
+                        Background="{StaticResource PanelGradient}">
 
                             <Border.StrokeShape>
                                 <RoundRectangle CornerRadius="8" />
@@ -137,13 +138,13 @@
                                 Text="✓ Resolved"
                                 FontSize="12"
                                 FontAttributes="Bold"
-                                TextColor="#555555" />
+                                TextColor="{StaticResource SecondaryBlue}" />
 
                                 <Label
                                 Text="{Binding ResolvedReports}"
                                 FontSize="24"
                                 FontAttributes="Bold"
-                                TextColor="#34C759" />
+                                TextColor="{StaticResource Success}" />
 
                             </VerticalStackLayout>
 
@@ -155,9 +156,9 @@
                         Grid.Row="1"
                         Grid.Column="1"
                         Padding="16"
-                        Stroke="#E0E0E0"
+                        Stroke="{StaticResource PrimaryBlue}"
                         StrokeThickness="1"
-                        BackgroundColor="White">
+                        Background="{StaticResource PanelGradient}">
 
                             <Border.StrokeShape>
                                 <RoundRectangle CornerRadius="8" />
@@ -169,13 +170,13 @@
                                 Text="✕ Dismissed"
                                 FontSize="12"
                                 FontAttributes="Bold"
-                                TextColor="#555555" />
+                                TextColor="{StaticResource SecondaryBlue}" />
 
                                 <Label
                                 Text="{Binding DismissedReports}"
                                 FontSize="24"
                                 FontAttributes="Bold"
-                                TextColor="#A2A2A2" />
+                                TextColor="{StaticResource SecondaryBlue}" />
 
                             </VerticalStackLayout>
 
@@ -187,9 +188,9 @@
                     <!-- Reports by Content Type -->
                     <Border
                     Padding="12"
-                    Stroke="#E0E0E0"
+                    Stroke="{StaticResource PrimaryBlue}"
                     StrokeThickness="1"
-                    BackgroundColor="White">
+                    Background="{StaticResource PanelGradient}">
 
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="8" />
@@ -201,7 +202,7 @@
                             Text="Reports by Content Type"
                             FontSize="14"
                             FontAttributes="Bold"
-                            TextColor="#1F1F1F" />
+                            TextColor="{StaticResource LightAccent}" />
 
                             <CollectionView
                             ItemsSource="{Binding ReportsByContentType}"
@@ -221,7 +222,7 @@
                                                 <Label
                                                 Text="{Binding Key}"
                                                 FontSize="13"
-                                                TextColor="#333333"
+                                                TextColor="{StaticResource LightAccent}"
                                                 WidthRequest="100"
                                                 VerticalOptions="Center" />
 
@@ -233,7 +234,7 @@
                                                 Text="{Binding Value}"
                                                 FontSize="13"
                                                 FontAttributes="Bold"
-                                                TextColor="#333333"
+                                                TextColor="{StaticResource LightAccent}"
                                                 WidthRequest="40"
                                                 HorizontalTextAlignment="End"
                                                 VerticalOptions="Center" />
@@ -256,9 +257,9 @@
                     <!-- Top Report Reasons -->
                     <Border
                     Padding="12"
-                    Stroke="#E0E0E0"
+                    Stroke="{StaticResource PrimaryBlue}"
                     StrokeThickness="1"
-                    BackgroundColor="White">
+                    Background="{StaticResource PanelGradient}">
 
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="8" />
@@ -270,7 +271,7 @@
                             Text="Top Report Reasons"
                             FontSize="14"
                             FontAttributes="Bold"
-                            TextColor="#1F1F1F" />
+                            TextColor="{StaticResource LightAccent}" />
 
                             <CollectionView
                             ItemsSource="{Binding TopReportReasons}"
@@ -287,7 +288,7 @@
                                             <Label
                                             Text="{Binding Key}"
                                             FontSize="12"
-                                            TextColor="#555555" />
+                                TextColor="{StaticResource SecondaryBlue}" />
 
                                             <HorizontalStackLayout
                                             Spacing="8">
@@ -300,7 +301,7 @@
                                                 Text="{Binding Value, StringFormat='{0} reports'}"
                                                 FontSize="12"
                                                 FontAttributes="Bold"
-                                                TextColor="#333333"
+                                                TextColor="{StaticResource LightAccent}"
                                                 WidthRequest="80"
                                                 HorizontalTextAlignment="End"
                                                 VerticalOptions="Center" />
@@ -325,8 +326,8 @@
 
                         <Button
                         Text="Review Pending Reports"
-                        BackgroundColor="#FF9500"
-                        TextColor="White"
+                        BackgroundColor="{StaticResource Warning}"
+                        TextColor="{StaticResource PrimaryDark}"
                         Padding="12"
                         FontSize="14"
                         FontAttributes="Bold"
@@ -335,8 +336,8 @@
 
                         <Button
                         Text="View All Reports"
-                        BackgroundColor="#007AFF"
-                        TextColor="White"
+                        BackgroundColor="{StaticResource PrimaryBlue}"
+                        TextColor="{StaticResource PrimaryDark}"
                         Padding="12"
                         FontSize="14"
                         FontAttributes="Bold"
@@ -357,7 +358,7 @@
         Grid.Row="1"
         IsRunning="{Binding IsLoading}"
         IsVisible="{Binding IsLoading}"
-        Color="#007AFF"
+        Color="{StaticResource PrimaryBlue}"
         VerticalOptions="Center"
         HorizontalOptions="Center" />
 

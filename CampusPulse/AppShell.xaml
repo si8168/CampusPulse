@@ -21,7 +21,7 @@
         <Tab Title="Profile">
             <ShellContent Route="ProfilePage" ContentTemplate="{DataTemplate views:ProfilePage}" />
         </Tab>
-        <Tab Title="Admin">
+        <Tab x:Name="AdminTab" Title="Admin">
             <ShellContent Route="AdminDashboardPage" ContentTemplate="{DataTemplate views:AdminDashboardPage}" />
         </Tab>
     </TabBar>

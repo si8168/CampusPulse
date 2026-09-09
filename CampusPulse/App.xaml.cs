@@ -1,10 +1,22 @@
-﻿namespace CampusPulse;
+﻿using CampusPulse.Services;
+
+namespace CampusPulse;
 
 public partial class App : Application
 {
-    public App()
+    public App(AppDatabase database)
     {
         InitializeComponent();
-        MainPage = new AppShell();
+
+        // Non-blocking database initialization on launch
+        Task.Run(async () =>
+        {
+            await database.GetConnectionAsync();
+        });
+    }
+
+    protected override Window CreateWindow(IActivationState? activationState)
+    {
+        return new Window(new AppShell());
     }
 }

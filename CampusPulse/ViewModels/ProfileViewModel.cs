@@ -54,7 +54,7 @@ public partial class ProfileViewModel : ObservableObject
 
     [ObservableProperty]
     private string _confirmPassword = string.Empty;
-
+    
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 

@@ -186,9 +186,9 @@ public class AppDatabase
     {
         var seededUsers = new[]
         {
-            new SeedUser("Admin", "admin@campus.ac.nz", "Admin123!", "Admin"),
-            new SeedUser("Student", "student@campus.ac.nz", "Student123!", "Student"),
-            new SeedUser("Student2", "student2@campus.ac.nz", "Student123!", "Student")
+            new SeedUser("Admin", "admin@campus.ac.nz", "Password", "Admin"),
+            new SeedUser("Student", "student@campus.ac.nz", "Password", "Student"),
+            new SeedUser("Student2", "student2@campus.ac.nz", "Password", "Student")
         };
 
         foreach (var seed in seededUsers)

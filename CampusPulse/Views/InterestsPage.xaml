@@ -4,7 +4,7 @@
              xmlns:models="clr-namespace:CampusPulse.Models"
              xmlns:vm="clr-namespace:CampusPulse.ViewModels"
              x:Class="CampusPulse.Views.InterestsPage"
-             x:DataType="vm:InterestsViewModel"
+             x:DataType="vm:InterestsViewModel">
     <RefreshView Command="{Binding LoadInterestsCommand}" IsRefreshing="{Binding IsBusy}">
         <ScrollView>
             <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="680">

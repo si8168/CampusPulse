@@ -64,6 +64,9 @@ public class AppDatabase
         await database.CreateTableAsync<EventRegistration>();
         await database.CreateTableAsync<Report>();
 
+        // Added UserInterest table initialization
+        await database.CreateTableAsync<UserInterest>();
+
         await CreateIndexesAsync(database);
         await SeedDefaultDataAsync(database);
     }

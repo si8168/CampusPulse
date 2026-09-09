@@ -43,6 +43,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<PostService>();
         builder.Services.AddSingleton<EventService>();
         builder.Services.AddSingleton<ModerationService>();
+        builder.Services.AddSingleton<CategoryService>();
 
         // App Shell setup with DI
         builder.Services.AddSingleton<AppShell>();
@@ -71,6 +72,8 @@ public static class MauiProgram
         builder.Services.AddTransient<AdminDashboardPage>();
         builder.Services.AddTransient<AdminModerationViewModel>();
         builder.Services.AddTransient<AdminModerationPage>();
+        builder.Services.AddTransient<InterestsViewModel>();
+        builder.Services.AddTransient<InterestsPage>();
 
         return builder.Build();
     }

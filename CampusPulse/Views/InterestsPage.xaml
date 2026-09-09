@@ -1,11 +1,61 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="CampusPulse.Views.InterestsPage">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
-</ContentView>
+             xmlns:models="clr-namespace:CampusPulse.Models"
+             xmlns:vm="clr-namespace:CampusPulse.ViewModels"
+             x:Class="CampusPulse.Views.InterestsPage"
+             x:DataType="vm:InterestsViewModel"
+    <RefreshView Command="{Binding LoadInterestsCommand}" IsRefreshing="{Binding IsBusy}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="680">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Personalise your CampusPulse" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+                    <Label Text="Follow the topics that matter to you. We'll show matching campus posts below." TextColor="{StaticResource SecondaryBlue}" />
+                </VerticalStackLayout>
+                <Label Text="{Binding StatusMessage}" IsVisible="{Binding IsSignedIn}" TextColor="{StaticResource LightAccent}" />
+                <Border Padding="16" BackgroundColor="{StaticResource SecondaryDark}" Stroke="{StaticResource SecondaryBlue}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Topics you follow" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+                        <CollectionView ItemsSource="{Binding FollowedInterests}" IsVisible="{Binding HasFollowedInterests}" SelectionMode="None" HeightRequest="52">
+                            <CollectionView.ItemsLayout><LinearItemsLayout Orientation="Horizontal" ItemSpacing="8" /></CollectionView.ItemsLayout>
+                            <CollectionView.ItemTemplate><DataTemplate x:DataType="vm:InterestItemViewModel">
+                                <Button Text="{Binding Category.Name}" Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.ToggleInterestCommand}" CommandParameter="{Binding .}" BackgroundColor="{StaticResource PrimaryBlue}" TextColor="{StaticResource PrimaryDark}" />
+                            </DataTemplate></CollectionView.ItemTemplate>
+                        </CollectionView>
+                        <Label Text="You aren't following any topics yet." IsVisible="{Binding HasNoFollowedInterests}" TextColor="{StaticResource SecondaryBlue}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Padding="16" BackgroundColor="{StaticResource SecondaryDark}" Stroke="{StaticResource SecondaryBlue}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Explore interests" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+                        <CollectionView ItemsSource="{Binding AvailableInterests}" SelectionMode="None" HeightRequest="300">
+                            <CollectionView.ItemTemplate><DataTemplate x:DataType="vm:InterestItemViewModel">
+                                <Grid Padding="0,6" ColumnDefinitions="*,Auto">
+                                    <Label Text="{Binding Category.Name}" FontSize="16" TextColor="{StaticResource LightAccent}" VerticalOptions="Center" />
+                                    <Button Grid.Column="1" Text="{Binding ActionText}" Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.ToggleInterestCommand}" CommandParameter="{Binding .}" BackgroundColor="{StaticResource PrimaryBlue}" TextColor="{StaticResource PrimaryDark}" />
+                                </Grid>
+                            </DataTemplate></CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Padding="16" BackgroundColor="{StaticResource SecondaryDark}" Stroke="{StaticResource PrimaryBlue}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Relevant for you" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+                        <CollectionView ItemsSource="{Binding RelevantPosts}" IsVisible="{Binding HasRelevantPosts}" SelectionMode="None" HeightRequest="280">
+                            <CollectionView.ItemTemplate><DataTemplate x:DataType="models:Post">
+                                <Border Padding="12" Margin="0,4" BackgroundColor="{StaticResource PrimaryDark}" Stroke="{StaticResource SecondaryBlue}">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label Text="{Binding Category}" FontSize="12" TextColor="{StaticResource SecondaryBlue}" />
+                                        <Label Text="{Binding Title}" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+                                        <Label Text="{Binding Content}" MaxLines="2" LineBreakMode="TailTruncation" TextColor="{StaticResource LightAccent}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate></CollectionView.ItemTemplate>
+                        </CollectionView>
+                        <Label Text="Follow topics to see matching campus posts here." IsVisible="{Binding HasNoRelevantPosts}" TextColor="{StaticResource SecondaryBlue}" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

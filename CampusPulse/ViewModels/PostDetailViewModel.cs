@@ -11,6 +11,7 @@ public partial class PostDetailViewModel : ObservableObject
     private readonly PostService _postService;
     private readonly AuthService _authService;
     private int _postId;
+    private int _targetCommentId;
     private Post? _post;
     private string _authorDisplayName = string.Empty;
     private string _newComment = string.Empty;
@@ -167,6 +168,8 @@ public partial class PostDetailViewModel : ObservableObject
 
     public bool HasPostId => _postId > 0;
 
+    public bool HasTargetComment => _targetCommentId > 0;
+
     public PostDetailViewModel(PostService postService, AuthService authService)
     {
         _postService = postService;
@@ -175,6 +178,12 @@ public partial class PostDetailViewModel : ObservableObject
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
+        _targetCommentId = query.TryGetValue("commentId", out var commentValue) &&
+                           int.TryParse(commentValue?.ToString(), out var commentId) &&
+                           commentId > 0
+            ? commentId
+            : 0;
+
         if (query.TryGetValue("postId", out var value) &&
             int.TryParse(value?.ToString(), out var postId) &&
             postId > 0)
@@ -226,7 +235,8 @@ public partial class PostDetailViewModel : ObservableObject
                     comment.Comment,
                     comment.AuthorDisplayName,
                     comment.Comment.UserId == currentUser?.UserId,
-                    currentUser is not null && comment.Comment.UserId != currentUser.UserId));
+                    currentUser is not null && comment.Comment.UserId != currentUser.UserId,
+                    comment.Comment.CommentId == _targetCommentId));
             }
 
             CurrentUserCommentCount = comments.Count(comment =>
@@ -478,6 +488,8 @@ public sealed class PostCommentItemViewModel : ObservableObject
 
     public bool CanReport { get; }
 
+    public bool IsTargetComment { get; }
+
     public string Content => Comment.Content;
 
     public int MaximumCommentLength => Comment.MaximumContentLength;
@@ -525,12 +537,14 @@ public sealed class PostCommentItemViewModel : ObservableObject
         Comment comment,
         string authorDisplayName,
         bool canModify,
-        bool canReport)
+        bool canReport,
+        bool isTargetComment = false)
     {
         Comment = comment;
         AuthorDisplayName = authorDisplayName;
         CanModify = canModify;
         CanReport = canReport;
+        IsTargetComment = isTargetComment;
         _draftContent = comment.Content;
     }
 

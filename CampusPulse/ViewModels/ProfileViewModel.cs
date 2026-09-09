@@ -11,6 +11,7 @@ public partial class ProfileViewModel : ObservableObject
 {
     private readonly AuthService _authService;
     private readonly PostService _postService;
+    private readonly ModerationService _moderationService;
 
     [ObservableProperty]
     private string _displayName = string.Empty;
@@ -37,7 +38,7 @@ public partial class ProfileViewModel : ObservableObject
     private int _commentCount;
 
     [ObservableProperty]
-    private int _likesReceivedCount;
+    private int _likeCount;
 
     [ObservableProperty]
     private bool _isAdmin;
@@ -63,14 +64,17 @@ public partial class ProfileViewModel : ObservableObject
     [ObservableProperty]
     private bool _isBusy;
 
-    public ProfileViewModel(AuthService authService, PostService postService)
+    public ProfileViewModel(
+        AuthService authService,
+        PostService postService,
+        ModerationService moderationService)
     {
         _authService = authService;
         _postService = postService;
-        LoadUserData();
+        _moderationService = moderationService;
     }
 
-    public void LoadUserData()
+    public async Task LoadUserDataAsync()
     {
         var user = _authService.CurrentUser;
         if (user is null) return;
@@ -81,7 +85,7 @@ public partial class ProfileViewModel : ObservableObject
         IsAdmin = _authService.IsAdmin;
         MemberSince = user.CreatedDate.ToString("MMMM yyyy");
 
-        _ = LoadActivityStatsAsync(user.UserId);
+        await LoadActivityStatsAsync(user.UserId);
     }
 
     private async Task LoadActivityStatsAsync(int userId)
@@ -92,15 +96,13 @@ public partial class ProfileViewModel : ObservableObject
             var userPosts = await _postService.GetPostsByUserAsync(userId);
             PostCount = userPosts.Count;
 
-            var postIds = userPosts.Select(p => p.PostId).ToList();
-            var summaries = await _postService.GetInteractionSummariesAsync(postIds, userId);
-            LikesReceivedCount = summaries.Values.Sum(s => s.LikeCount);
+            var activityCounts = await _postService.GetUserActivityCountsAsync(userId);
+            CommentCount = activityCounts.CommentCount;
+            LikeCount = activityCounts.LikeCount;
 
-            CommentCount = userPosts.Count * 2;
-            if (IsAdmin)
-            {
-                PendingReportsCount = 3;
-            }
+            PendingReportsCount = IsAdmin
+                ? await _moderationService.GetPendingReportCountAsync()
+                : 0;
         }
         catch
         {

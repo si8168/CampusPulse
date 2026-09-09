@@ -15,7 +15,8 @@
                IsVisible="{Binding HasError}"
                TextColor="{StaticResource LightAccent}" />
 
-        <ScrollView Grid.Row="1"
+        <ScrollView x:Name="PostScrollView"
+                    Grid.Row="1"
                     IsVisible="{Binding IsLoaded}">
             <VerticalStackLayout Spacing="16">
                 <Border Padding="15"
@@ -86,7 +87,8 @@
                        IsVisible="{Binding HasNoComments}"
                        TextColor="{StaticResource SecondaryBlue}" />
 
-                <VerticalStackLayout Spacing="10"
+                <VerticalStackLayout x:Name="CommentsList"
+                                     Spacing="10"
                                      BindableLayout.ItemsSource="{Binding Comments}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="viewModels:PostCommentItemViewModel">
@@ -94,6 +96,15 @@
                                     BackgroundColor="{StaticResource PrimaryDark}"
                                     Stroke="{StaticResource SecondaryBlue}"
                                     StrokeThickness="1">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding IsTargetComment}"
+                                                 Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource SecondaryDark}" />
+                                        <Setter Property="Stroke" Value="{StaticResource Warning}" />
+                                        <Setter Property="StrokeThickness" Value="3" />
+                                    </DataTrigger>
+                                </Border.Triggers>
                                 <Border.StrokeShape>
                                     <RoundRectangle CornerRadius="10" />
                                 </Border.StrokeShape>

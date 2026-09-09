@@ -114,6 +114,24 @@ public class PostService
             .ToListAsync();
     }
 
+    public async Task<UserActivityCounts> GetUserActivityCountsAsync(int userId)
+    {
+        if (userId <= 0)
+            return new UserActivityCounts(0, 0);
+
+        var connection = await _database.GetConnectionAsync();
+        var commentCount = await connection.Table<Comment>()
+            .Where(comment => comment.UserId == userId)
+            .CountAsync();
+        var likeCount = await connection.Table<Reaction>()
+            .Where(reaction =>
+                reaction.UserId == userId &&
+                reaction.ReactionType == Reaction.LikeType)
+            .CountAsync();
+
+        return new UserActivityCounts(commentCount, likeCount);
+    }
+
     public async Task<Post?> GetPostAsync(int postId)
     {
         var connection = await _database.GetConnectionAsync();
@@ -492,5 +510,7 @@ public sealed record PostInteractionSummary(
     int LikeCount,
     int CommentCount,
     bool IsLikedByCurrentUser);
+
+public sealed record UserActivityCounts(int CommentCount, int LikeCount);
 
 public sealed record PostCommentDetails(Comment Comment, string AuthorDisplayName);

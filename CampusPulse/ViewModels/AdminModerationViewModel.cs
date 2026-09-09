@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CampusPulse.Models;
 using CampusPulse.Services;
+using CampusPulse.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -12,6 +13,7 @@ public partial class AdminModerationViewModel : ObservableObject
     private readonly AppDatabase _appDatabase;
     private readonly ModerationService _moderationService;
     private readonly AuthService _authService;
+    private readonly List<User> _allUsers = [];
 
     public ObservableCollection<Report> Reports { get; } = [];
     public ObservableCollection<Post> Posts { get; } = [];
@@ -26,6 +28,7 @@ public partial class AdminModerationViewModel : ObservableObject
     [ObservableProperty] private Post? selectedPost;
     [ObservableProperty] private Comment? selectedComment;
     [ObservableProperty] private User? selectedUser;
+    [ObservableProperty] private string userSearchText = string.Empty;
     [ObservableProperty] private Category? selectedCategory;
     [ObservableProperty] private Event? selectedEvent;
     [ObservableProperty] private string newCategoryName = string.Empty;
@@ -50,14 +53,21 @@ public partial class AdminModerationViewModel : ObservableObject
         OnPropertyChanged(nameof(IsAccessDenied));
         if (!HasAccess) return;
 
+        var selectedReportId = SelectedReport?.ReportId;
+        var selectedUserId = SelectedUser?.UserId;
+
         try
         {
             IsLoading = true;
             var database = await _appDatabase.GetConnectionAsync();
             await ReplaceAsync(Reports, await _moderationService.GetReportsAsync());
+            SelectedReport = Reports.FirstOrDefault(report => report.ReportId == selectedReportId);
             await ReplaceAsync(Posts, await database.Table<Post>().OrderByDescending(post => post.CreatedDate).ToListAsync());
             await ReplaceAsync(Comments, await database.Table<Comment>().OrderByDescending(comment => comment.CreatedDate).ToListAsync());
-            await ReplaceAsync(Users, await database.Table<User>().OrderBy(user => user.DisplayName).ToListAsync());
+            _allUsers.Clear();
+            _allUsers.AddRange(await database.Table<User>().OrderBy(user => user.DisplayName).ToListAsync());
+            ApplyUserFilter();
+            SelectedUser = Users.FirstOrDefault(user => user.UserId == selectedUserId);
             await ReplaceAsync(Categories, await database.Table<Category>().OrderBy(category => category.Name).ToListAsync());
             await ReplaceAsync(Events, await database.Table<Event>().OrderBy(eventItem => eventItem.EventDate).ToListAsync());
         }
@@ -68,7 +78,60 @@ public partial class AdminModerationViewModel : ObservableObject
         finally { IsLoading = false; }
     }
 
+    partial void OnUserSearchTextChanged(string value) => ApplyUserFilter();
+
     [RelayCommand] private Task RefreshAsync() => LoadAsync();
+
+    [RelayCommand]
+    private async Task OpenReportTargetAsync(Report? report)
+    {
+        if (!CanManage() || report is null)
+            return;
+
+        SelectedReport = report;
+        var database = await _appDatabase.GetConnectionAsync();
+        var postId = report.TargetId;
+        int? commentId = null;
+
+        if (report.TargetType == Report.CommentTargetType)
+        {
+            var comment = await database.FindAsync<Comment>(report.TargetId);
+            if (comment is null)
+            {
+                await Shell.Current.DisplayAlert(
+                    "Reported content unavailable",
+                    "The reported comment no longer exists.",
+                    "OK");
+                return;
+            }
+
+            postId = comment.PostId;
+            commentId = comment.CommentId;
+        }
+        else if (report.TargetType != Report.PostTargetType)
+        {
+            await Shell.Current.DisplayAlert(
+                "Reported content unavailable",
+                "This report does not point to a post or comment.",
+                "OK");
+            return;
+        }
+
+        if (await database.FindAsync<Post>(postId) is null)
+        {
+            await Shell.Current.DisplayAlert(
+                "Reported content unavailable",
+                "The post containing the reported content no longer exists.",
+                "OK");
+            return;
+        }
+
+        var route = $"{nameof(PostDetailPage)}?postId={postId}";
+        if (commentId.HasValue)
+            route += $"&commentId={commentId.Value}";
+
+        await Shell.Current.GoToAsync(route);
+    }
 
     [RelayCommand] private async Task ResolveReportAsync()
     {
@@ -185,6 +248,25 @@ public partial class AdminModerationViewModel : ObservableObject
     }
 
     private bool CanManage() => HasAccess && _authService.IsAdmin;
+
+    private void ApplyUserFilter()
+    {
+        var query = UserSearchText.Trim();
+        var filteredUsers = string.IsNullOrEmpty(query)
+            ? _allUsers
+            : _allUsers.Where(user =>
+                user.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                user.Email.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                user.Role.Contains(query, StringComparison.OrdinalIgnoreCase));
+
+        Users.Clear();
+        foreach (var user in filteredUsers)
+            Users.Add(user);
+
+        if (SelectedUser is not null && !Users.Contains(SelectedUser))
+            SelectedUser = null;
+    }
+
     private static Task ReplaceAsync<T>(ObservableCollection<T> destination, IEnumerable<T> values)
     {
         destination.Clear();

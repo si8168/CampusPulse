@@ -10,6 +10,9 @@
     <Color x:Key="PrimaryBlue">#5483B3</Color>
     <Color x:Key="SecondaryBlue">#7DA0CA</Color>
     <Color x:Key="LightAccent">#C1E8FF</Color>
+    <Color x:Key="Success">#34C759</Color>
+    <Color x:Key="Warning">#FF9500</Color>
+    <Color x:Key="Danger">#7F1D1D</Color>
     <Color x:Key="Transparent">#00000000</Color>
 
     <SolidColorBrush x:Key="PrimaryDarkBrush" Color="{StaticResource PrimaryDark}" />
@@ -17,6 +20,9 @@
     <SolidColorBrush x:Key="PrimaryBlueBrush" Color="{StaticResource PrimaryBlue}" />
     <SolidColorBrush x:Key="SecondaryBlueBrush" Color="{StaticResource SecondaryBlue}" />
     <SolidColorBrush x:Key="LightAccentBrush" Color="{StaticResource LightAccent}" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource Success}" />
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource Warning}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource Danger}" />
     <SolidColorBrush x:Key="TransparentBrush" Color="{StaticResource Transparent}" />
 
     <LinearGradientBrush x:Key="DarkBackgroundGradient"

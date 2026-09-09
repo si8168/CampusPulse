@@ -8,13 +8,13 @@
              Title="My Profile">
 
     <ScrollView>
-        <Grid Padding="24"
-              HorizontalOptions="Center"
+        <Grid Padding="16"
+              HorizontalOptions="Fill"
               VerticalOptions="Start">
 
             <VerticalStackLayout Spacing="20"
-                                 WidthRequest="500"
-                                 HorizontalOptions="Center">
+                                 MaximumWidthRequest="500"
+                                 HorizontalOptions="Fill">
 
                 <!-- 1. USER IDENTITY HEADER -->
                 <Border Padding="24"
@@ -43,8 +43,11 @@
                                TextColor="{StaticResource LightAccent}"
                                HorizontalOptions="Center" />
 
-                        <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
-                            <Border Padding="10,4"
+                        <FlexLayout Direction="Row"
+                                    Wrap="Wrap"
+                                    JustifyContent="Center">
+                            <Border Margin="4"
+                                    Padding="10,4"
                                     BackgroundColor="{StaticResource PrimaryDark}"
                                     Stroke="{StaticResource SecondaryBlue}">
                                 <Border.StrokeShape>
@@ -56,7 +59,8 @@
                                        TextColor="{StaticResource LightAccent}" />
                             </Border>
 
-                            <Border Padding="10,4"
+                            <Border Margin="4"
+                                    Padding="10,4"
                                     BackgroundColor="{StaticResource PrimaryDark}"
                                     Stroke="{StaticResource SecondaryBlue}">
                                 <Border.StrokeShape>
@@ -66,7 +70,7 @@
                                        FontSize="12"
                                        TextColor="{StaticResource SecondaryBlue}" />
                             </Border>
-                        </HorizontalStackLayout>
+                        </FlexLayout>
                     </VerticalStackLayout>
                 </Border>
 
@@ -89,7 +93,7 @@
                     <Border Grid.Column="2" Padding="12" BackgroundColor="{StaticResource SecondaryDark}" Stroke="{StaticResource SecondaryBlue}">
                         <VerticalStackLayout Spacing="4" HorizontalOptions="Center">
                             <Label Text="LIKES" FontSize="11" FontAttributes="Bold" TextColor="{StaticResource SecondaryBlue}" HorizontalOptions="Center"/>
-                            <Label Text="{Binding LikesReceivedCount}" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource PrimaryBlue}" HorizontalOptions="Center"/>
+                            <Label Text="{Binding LikeCount}" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource PrimaryBlue}" HorizontalOptions="Center"/>
                         </VerticalStackLayout>
                     </Border>
                 </Grid>
@@ -116,32 +120,34 @@
                     <VerticalStackLayout Spacing="14">
                         <Label Text="Academic &amp; Account Info" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
 
-                        <VerticalStackLayout Spacing="6">
-                            <Label Text="Email Address" FontAttributes="Bold" FontSize="13" TextColor="{StaticResource LightAccent}" />
-                            <Border Padding="10,2" BackgroundColor="{StaticResource PrimaryDark}" Stroke="{StaticResource SecondaryBlue}">
-                                <Entry Text="{Binding Email}" IsReadOnly="True" TextColor="{StaticResource SecondaryBlue}" />
-                            </Border>
-                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="8">
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="Email Address" FontAttributes="Bold" FontSize="13" TextColor="{StaticResource LightAccent}" />
+                                <Border Padding="10,2" BackgroundColor="{StaticResource PrimaryDark}" Stroke="{StaticResource SecondaryBlue}">
+                                    <Entry Text="{Binding Email}" IsReadOnly="True" TextColor="{StaticResource SecondaryBlue}" BackgroundColor="{StaticResource Transparent}" />
+                                </Border>
+                            </VerticalStackLayout>
 
-                        <VerticalStackLayout Spacing="6">
-                            <Label Text="Display Name" FontAttributes="Bold" FontSize="13" TextColor="{StaticResource LightAccent}" />
-                            <Border Padding="10,2" BackgroundColor="{StaticResource PrimaryDark}" Stroke="{StaticResource SecondaryBlue}">
-                                <Entry Text="{Binding DisplayName, Mode=TwoWay}" TextColor="{StaticResource LightAccent}" />
-                            </Border>
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="Display Name" FontAttributes="Bold" FontSize="13" TextColor="{StaticResource LightAccent}" />
+                                <Border Padding="10,2" BackgroundColor="{StaticResource PrimaryDark}" Stroke="{StaticResource SecondaryBlue}">
+                                    <Entry Text="{Binding DisplayName, Mode=TwoWay}" TextColor="{StaticResource LightAccent}" BackgroundColor="{StaticResource Transparent}" />
+                                </Border>
+                            </VerticalStackLayout>
                         </VerticalStackLayout>
 
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                             <VerticalStackLayout Spacing="6">
                                 <Label Text="Department" FontAttributes="Bold" FontSize="13" TextColor="{StaticResource LightAccent}" />
                                 <Border Padding="10,2" BackgroundColor="{StaticResource PrimaryDark}" Stroke="{StaticResource SecondaryBlue}">
-                                    <Entry Text="{Binding Department, Mode=TwoWay}" TextColor="{StaticResource LightAccent}" />
+                                    <Entry Text="{Binding Department, Mode=TwoWay}" TextColor="{StaticResource LightAccent}" BackgroundColor="{StaticResource Transparent}" />
                                 </Border>
                             </VerticalStackLayout>
 
                             <VerticalStackLayout Grid.Column="1" Spacing="6">
                                 <Label Text="Academic Year" FontAttributes="Bold" FontSize="13" TextColor="{StaticResource LightAccent}" />
                                 <Border Padding="10,2" BackgroundColor="{StaticResource PrimaryDark}" Stroke="{StaticResource SecondaryBlue}">
-                                    <Entry Text="{Binding AcademicYear, Mode=TwoWay}" TextColor="{StaticResource LightAccent}" />
+                                    <Entry Text="{Binding AcademicYear, Mode=TwoWay}" TextColor="{StaticResource LightAccent}" BackgroundColor="{StaticResource Transparent}" />
                                 </Border>
                             </VerticalStackLayout>
                         </Grid>

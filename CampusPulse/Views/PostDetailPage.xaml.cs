@@ -21,7 +21,25 @@ public partial class PostDetailPage : ContentPage, IQueryAttributable
         base.OnAppearing();
 
         if (_viewModel.HasPostId)
+        {
             await _viewModel.LoadAsync();
+            await ScrollToTargetCommentAsync();
+        }
+    }
+
+    private async Task ScrollToTargetCommentAsync()
+    {
+        if (!_viewModel.HasTargetComment)
+            return;
+
+        await Task.Yield();
+        var targetView = CommentsList.Children
+            .OfType<View>()
+            .FirstOrDefault(view =>
+                view.BindingContext is PostCommentItemViewModel { IsTargetComment: true });
+
+        if (targetView is not null)
+            await PostScrollView.ScrollToAsync(targetView, ScrollToPosition.Center, true);
     }
 
     private void OnEditCommentClicked(object sender, EventArgs e)

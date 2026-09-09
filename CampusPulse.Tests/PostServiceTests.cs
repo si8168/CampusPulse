@@ -195,6 +195,31 @@ public class PostServiceTests
     }
 
     [Fact]
+    public async Task UserActivityCounts_ShouldTrackAuthoredCommentsAndActiveLikes()
+    {
+        await using var context = await CrudTestContext.CreateAsync();
+        var post = await context.CreatePostAsync();
+        await context.PostService.AddCommentAsync(
+            post.PostId,
+            context.User.UserId,
+            "Activity count comment.");
+        await context.PostService.ToggleLikeAsync(post.PostId, context.User.UserId);
+
+        var countsAfterActivity = await context.PostService.GetUserActivityCountsAsync(
+            context.User.UserId);
+
+        Assert.Equal(1, countsAfterActivity.CommentCount);
+        Assert.Equal(1, countsAfterActivity.LikeCount);
+
+        await context.PostService.ToggleLikeAsync(post.PostId, context.User.UserId);
+        var countsAfterUnlike = await context.PostService.GetUserActivityCountsAsync(
+            context.User.UserId);
+
+        Assert.Equal(1, countsAfterUnlike.CommentCount);
+        Assert.Equal(0, countsAfterUnlike.LikeCount);
+    }
+
+    [Fact]
     public async Task UpdateComment_ShouldPersistChangesToOwnedComment()
     {
         await using var context = await CrudTestContext.CreateAsync();

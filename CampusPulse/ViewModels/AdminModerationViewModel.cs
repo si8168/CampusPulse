@@ -13,7 +13,11 @@ public partial class AdminModerationViewModel : ObservableObject
     private readonly AppDatabase _appDatabase;
     private readonly ModerationService _moderationService;
     private readonly AuthService _authService;
+    private readonly List<Report> _allReports = [];
     private readonly List<User> _allUsers = [];
+
+    public IReadOnlyList<string> ReportStatusFilters { get; } =
+        ["All", Report.PendingStatus, "Resolved", "Dismissed"];
 
     public ObservableCollection<Report> Reports { get; } = [];
     public ObservableCollection<Post> Posts { get; } = [];
@@ -25,6 +29,7 @@ public partial class AdminModerationViewModel : ObservableObject
     [ObservableProperty] private bool hasAccess;
     [ObservableProperty] private bool isLoading;
     [ObservableProperty] private Report? selectedReport;
+    [ObservableProperty] private string selectedReportStatus = "All";
     [ObservableProperty] private Post? selectedPost;
     [ObservableProperty] private Comment? selectedComment;
     [ObservableProperty] private User? selectedUser;
@@ -39,6 +44,10 @@ public partial class AdminModerationViewModel : ObservableObject
     [ObservableProperty] private string announcementContent = string.Empty;
 
     public bool IsAccessDenied => !HasAccess;
+
+    public string ReportsEmptyMessage => SelectedReportStatus == "All"
+        ? "No reports found."
+        : $"No {SelectedReportStatus.ToLowerInvariant()} reports found.";
 
     public AdminModerationViewModel(AppDatabase appDatabase, ModerationService moderationService, AuthService authService)
     {
@@ -60,7 +69,9 @@ public partial class AdminModerationViewModel : ObservableObject
         {
             IsLoading = true;
             var database = await _appDatabase.GetConnectionAsync();
-            await ReplaceAsync(Reports, await _moderationService.GetReportsAsync());
+            _allReports.Clear();
+            _allReports.AddRange(await _moderationService.GetReportsAsync());
+            ApplyReportFilter();
             SelectedReport = Reports.FirstOrDefault(report => report.ReportId == selectedReportId);
             await ReplaceAsync(Posts, await database.Table<Post>().OrderByDescending(post => post.CreatedDate).ToListAsync());
             await ReplaceAsync(Comments, await database.Table<Comment>().OrderByDescending(comment => comment.CreatedDate).ToListAsync());
@@ -76,6 +87,12 @@ public partial class AdminModerationViewModel : ObservableObject
             await Shell.Current.DisplayAlert("Admin moderation", $"Unable to load administration data: {exception.Message}", "OK");
         }
         finally { IsLoading = false; }
+    }
+
+    partial void OnSelectedReportStatusChanged(string value)
+    {
+        ApplyReportFilter();
+        OnPropertyChanged(nameof(ReportsEmptyMessage));
     }
 
     partial void OnUserSearchTextChanged(string value) => ApplyUserFilter();
@@ -248,6 +265,24 @@ public partial class AdminModerationViewModel : ObservableObject
     }
 
     private bool CanManage() => HasAccess && _authService.IsAdmin;
+
+    private void ApplyReportFilter()
+    {
+        var filteredReports = SelectedReportStatus == "All"
+            ? _allReports
+            : _allReports.Where(report =>
+                string.Equals(
+                    report.Status,
+                    SelectedReportStatus,
+                    StringComparison.OrdinalIgnoreCase));
+
+        Reports.Clear();
+        foreach (var report in filteredReports)
+            Reports.Add(report);
+
+        if (SelectedReport is not null && !Reports.Contains(SelectedReport))
+            SelectedReport = null;
+    }
 
     private void ApplyUserFilter()
     {

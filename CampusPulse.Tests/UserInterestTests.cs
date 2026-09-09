@@ -1,16 +1,25 @@
-﻿using CampusPulse.Models;
+﻿using Xunit;
+using SQLite;
 using CampusPulse.Services;
-using Microsoft.UI.Xaml;
-using Xunit;
+using CampusPulse.Models;
 
 namespace CampusPulse.Tests;
 
 public class UserInterestTests
 {
+    private async Task<AppDatabase> GetTestDatabaseAsync()
+    {
+        // Creates a clean, isolated database instance for each unit test run
+        var database = new AppDatabase();
+        var conn = await database.GetConnectionAsync();
+        await conn.CreateTableAsync<UserInterest>();
+        return database;
+    }
+
     [Fact]
     public async Task FollowCategory_SavesRecord_ForCorrectUser()
     {
-        var db = TestHelper.GetInMemoryDatabase();
+        var db = await GetTestDatabaseAsync();
         var service = new CategoryService(db);
 
         var result = await service.FollowCategoryAsync(userId: 1, categoryId: 10);
@@ -23,7 +32,7 @@ public class UserInterestTests
     [Fact]
     public async Task FollowCategory_DuplicateFollow_IsPrevented()
     {
-        var db = TestHelper.GetInMemoryDatabase();
+        var db = await GetTestDatabaseAsync();
         var service = new CategoryService(db);
 
         await service.FollowCategoryAsync(userId: 1, categoryId: 10);
@@ -36,7 +45,7 @@ public class UserInterestTests
     [Fact]
     public async Task UnfollowCategory_RemovesRecord_Correctly()
     {
-        var db = TestHelper.GetInMemoryDatabase();
+        var db = await GetTestDatabaseAsync();
         var service = new CategoryService(db);
         await service.FollowCategoryAsync(userId: 1, categoryId: 10);
 
@@ -50,7 +59,7 @@ public class UserInterestTests
     [Fact]
     public async Task UserInterests_AreIsolated_BetweenUsers()
     {
-        var db = TestHelper.GetInMemoryDatabase();
+        var db = await GetTestDatabaseAsync();
         var service = new CategoryService(db);
 
         await service.FollowCategoryAsync(userId: 1, categoryId: 10);

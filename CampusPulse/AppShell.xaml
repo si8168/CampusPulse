@@ -18,6 +18,9 @@
         <Tab Title="My Posts">
             <ShellContent Route="MyPostsPage" ContentTemplate="{DataTemplate views:MyPostsPage}" />
         </Tab>
+        <Tab Title="Events">
+            <ShellContent Route="EventsPage" ContentTemplate="{DataTemplate views:EventsPage}" />
+        </Tab>
         <Tab Title="Profile">
             <ShellContent Route="ProfilePage" ContentTemplate="{DataTemplate views:ProfilePage}" />
         </Tab>

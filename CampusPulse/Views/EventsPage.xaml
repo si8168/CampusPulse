@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     x:Class="CampusPulse.Views.EventsPage"
+    Background="{StaticResource DarkBackgroundGradient}"
     Title="Events">
 
     <Grid
@@ -17,12 +18,16 @@
             Padding="16,12"
             Spacing="8">
 
-            <SearchBar
-                x:Name="SearchBar"
-                Placeholder="Search events..."
-                SearchCommand="{Binding SearchEventsCommand}"
-                SearchCommandParameter="{Binding Source={x:Reference SearchBar}, Path=Text}"
-                CancelButtonColor="Gray" />
+            <Border Style="{StaticResource DarkSearchBarContainerStyle}">
+
+                <SearchBar
+                    x:Name="SearchBar"
+                    Placeholder="Search events..."
+                    SearchCommand="{Binding SearchEventsCommand}"
+                    SearchCommandParameter="{Binding Source={x:Reference SearchBar}, Path=Text}"
+                    Style="{StaticResource DarkSearchBarStyle}" />
+
+            </Border>
 
         </VerticalStackLayout>
 
@@ -30,7 +35,8 @@
         <RefreshView
             Grid.Row="1"
             Command="{Binding RefreshCommand}"
-            IsRefreshing="{Binding IsLoading}">
+            IsRefreshing="{Binding IsLoading}"
+            RefreshColor="{StaticResource PrimaryBlue}">
 
             <CollectionView
                 ItemsSource="{Binding Events}"
@@ -51,9 +57,9 @@
                         <Border
                             Margin="16,8"
                             Padding="16"
-                            Stroke="#E0E0E0"
+                            Stroke="{StaticResource PrimaryBlue}"
                             StrokeThickness="1"
-                            BackgroundColor="White">
+                            Background="{StaticResource PanelGradient}">
 
                             <Border.StrokeShape>
                                 <RoundRectangle CornerRadius="8" />
@@ -66,7 +72,7 @@
                                     Text="{Binding Title}"
                                     FontSize="18"
                                     FontAttributes="Bold"
-                                    TextColor="#1F1F1F" />
+                                    TextColor="{StaticResource LightAccent}" />
 
                                 <!-- Date and Time -->
                                 <HorizontalStackLayout Spacing="8">
@@ -78,7 +84,7 @@
                                     <Label
                                         Text="{Binding EventDate, StringFormat='{0:MMM dd, yyyy - HH:mm}'}"
                                         FontSize="13"
-                                        TextColor="#555555"
+                                        TextColor="{StaticResource SecondaryBlue}"
                                         VerticalOptions="Center" />
 
                                 </HorizontalStackLayout>
@@ -93,7 +99,7 @@
                                     <Label
                                         Text="{Binding Location}"
                                         FontSize="13"
-                                        TextColor="#555555"
+                                        TextColor="{StaticResource SecondaryBlue}"
                                         VerticalOptions="Center" />
 
                                 </HorizontalStackLayout>
@@ -102,7 +108,7 @@
                                 <Label
                                     Text="{Binding Description}"
                                     FontSize="12"
-                                    TextColor="#777777"
+                                    TextColor="{StaticResource LightAccent}"
                                     LineBreakMode="TailTruncation"
                                     MaxLines="2" />
 
@@ -127,12 +133,13 @@
                             Text="No events found"
                             FontSize="18"
                             FontAttributes="Bold"
+                            TextColor="{StaticResource LightAccent}"
                             HorizontalTextAlignment="Center" />
 
                         <Label
                             Text="Try adjusting your search or check back later"
                             FontSize="14"
-                            TextColor="#999999"
+                            TextColor="{StaticResource SecondaryBlue}"
                             HorizontalTextAlignment="Center" />
 
                     </VerticalStackLayout>
@@ -148,7 +155,7 @@
             Grid.Row="1"
             IsRunning="{Binding IsLoading}"
             IsVisible="{Binding IsLoading}"
-            Color="#007AFF"
+            Color="{StaticResource PrimaryBlue}"
             VerticalOptions="Center"
             HorizontalOptions="Center" />
 

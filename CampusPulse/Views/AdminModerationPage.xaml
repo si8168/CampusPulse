@@ -40,10 +40,34 @@
                             StrokeShape="RoundRectangle 12">
                         <VerticalStackLayout Spacing="12">
                             <Label Text="Reported Content" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+                            <Grid ColumnDefinitions="Auto,*"
+                                  ColumnSpacing="10">
+                                <Label Text="Status"
+                                       VerticalOptions="Center"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource LightAccent}" />
+                                <Border Grid.Column="1"
+                                        Padding="10,0"
+                                        BackgroundColor="{StaticResource PrimaryDark}"
+                                        Stroke="{StaticResource SecondaryBlue}"
+                                        StrokeShape="RoundRectangle 8">
+                                    <Picker ItemsSource="{Binding ReportStatusFilters}"
+                                            SelectedItem="{Binding SelectedReportStatus, Mode=TwoWay}"
+                                            Title="Filter reports"
+                                            TextColor="{StaticResource LightAccent}"
+                                            TitleColor="{StaticResource SecondaryBlue}" />
+                                </Border>
+                            </Grid>
                             <CollectionView ItemsSource="{Binding Reports}"
                                             SelectedItem="{Binding SelectedReport}"
                                             SelectionMode="Single"
                                             HeightRequest="200">
+                                <CollectionView.EmptyView>
+                                    <Label Text="{Binding ReportsEmptyMessage}"
+                                           Padding="0,16"
+                                           HorizontalTextAlignment="Center"
+                                           TextColor="{StaticResource SecondaryBlue}" />
+                                </CollectionView.EmptyView>
                                 <CollectionView.ItemTemplate>
                                     <DataTemplate>
                                         <Border Padding="12" Margin="0,4" BackgroundColor="{StaticResource PrimaryDark}" Stroke="{StaticResource PrimaryBlue}" StrokeThickness="1" StrokeShape="RoundRectangle 8">

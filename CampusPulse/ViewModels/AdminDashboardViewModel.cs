@@ -90,13 +90,7 @@ public partial class AdminDashboardViewModel : ObservableObject
 	}
 
 	[RelayCommand]
-	public async Task NavigateToPendingReportsAsync()
-	{
-		await Shell.Current.GoToAsync("adminmoderation?status=Pending");
-	}
-
-	[RelayCommand]
-	public async Task NavigateToAllReportsAsync()
+	public async Task NavigateToReportsAsync()
 	{
 		await Shell.Current.GoToAsync("adminmoderation");
 	}

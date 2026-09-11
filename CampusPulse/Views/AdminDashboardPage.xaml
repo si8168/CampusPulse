@@ -321,30 +321,16 @@
                     </Border>
 
 
-                    <!-- Action Buttons -->
-                    <VerticalStackLayout Spacing="8">
-
-                        <Button
-                        Text="Review Pending Reports"
-                        BackgroundColor="{StaticResource Warning}"
-                        TextColor="{StaticResource PrimaryDark}"
-                        Padding="12"
-                        FontSize="14"
-                        FontAttributes="Bold"
-                        CornerRadius="8"
-                        Command="{Binding NavigateToPendingReportsCommand}" />
-
-                        <Button
-                        Text="View All Reports"
+                    <!-- Moderation Action -->
+                    <Button
+                        Text="Moderation Actions"
                         BackgroundColor="{StaticResource PrimaryBlue}"
                         TextColor="{StaticResource PrimaryDark}"
                         Padding="12"
                         FontSize="14"
                         FontAttributes="Bold"
                         CornerRadius="8"
-                        Command="{Binding NavigateToAllReportsCommand}" />
-
-                    </VerticalStackLayout>
+                        Command="{Binding NavigateToReportsCommand}" />
 
                 </VerticalStackLayout>
 

@@ -41,6 +41,7 @@ public static class MauiProgram
         // Register Services
         builder.Services.AddSingleton<AuthService>();
         builder.Services.AddSingleton<PostService>();
+        builder.Services.AddSingleton<CategoryService>();
         builder.Services.AddSingleton<EventService>();
         builder.Services.AddSingleton<ModerationService>();
 

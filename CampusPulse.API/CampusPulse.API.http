@@ -1,0 +1,6 @@
+@CampusPulse.API_HostAddress = http://localhost:5007
+
+GET {{CampusPulse.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

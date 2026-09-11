@@ -1,19 +1,42 @@
+using System.Net;
 using CampusPulse.Models;
 using CampusPulse.Services;
 using CampusPulse.ViewModels;
+using Moq;
+using Moq.Protected;
 using Xunit;
 
 namespace CampusPulse.Tests;
 
 public class AdminModerationViewModelTests
 {
+    private HttpClient CreateMockHttpClient()
+    {
+        var handlerMock = new Mock<HttpMessageHandler>(MockBehavior.Strict);
+
+        handlerMock
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.OK));
+
+        return new HttpClient(handlerMock.Object)
+        {
+            BaseAddress = new Uri("https://localhost:7123/")
+        };
+    }
+
     [Fact]
     public async Task ReportStatusFilter_ShowsOnlyTheSelectedStatus()
     {
         var database = new AppDatabase();
+        var httpClient = CreateMockHttpClient();
         var connection = await database.GetConnectionAsync();
         var moderationService = new ModerationService(database);
-        var authService = new AuthService(database);
+        var authService = new AuthService(httpClient);
         var admin = new User
         {
             DisplayName = "Report Filter Admin",

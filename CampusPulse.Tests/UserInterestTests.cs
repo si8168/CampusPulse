@@ -1,16 +1,114 @@
-﻿using Xunit;
-using SQLite;
+﻿using CampusPulse.Models;
 using CampusPulse.Services;
-using CampusPulse.Models;
 using CampusPulse.ViewModels;
+using Microsoft.Maui;
+using Moq;
+using Moq.Protected;
+using SQLite;
+using System.Net;
+using System.Net.Http.Json;
+using Xunit;
 
 namespace CampusPulse.Tests;
 
 public class UserInterestTests
 {
+    private readonly List<UserInterest> _inMemoryInterests = new();
+
+    private HttpClient CreateMockHttpClient()
+    {
+        var defaultCategories = new List<Category>
+        {
+            new Category { CategoryId = 1, Name = "General" },
+            new Category { CategoryId = 2, Name = "Academic" }
+        };
+
+        var handlerMock = new Mock<HttpMessageHandler>(MockBehavior.Strict);
+
+        handlerMock
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync((HttpRequestMessage request, CancellationToken token) =>
+            {
+                var uri = request.RequestUri?.ToString() ?? string.Empty;
+
+                if (request.Method == HttpMethod.Get && uri.Contains("api/categories/followed/"))
+                {
+                    var userIdStr = uri.Split('/').Last();
+                    if (int.TryParse(userIdStr, out int userId))
+                    {
+                        var ids = _inMemoryInterests
+                            .Where(ui => ui.UserId == userId)
+                            .Select(ui => ui.CategoryId)
+                            .ToList();
+
+                        return new HttpResponseMessage(HttpStatusCode.OK)
+                        {
+                            Content = JsonContent.Create(ids)
+                        };
+                    }
+                }
+                else if (request.Method == HttpMethod.Get && uri.Contains("api/categories"))
+                {
+                    return new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = JsonContent.Create(defaultCategories)
+                    };
+                }
+                else if (request.Method == HttpMethod.Get && uri.Contains("api/posts"))
+                {
+                    var dummyPosts = new List<Post>
+                    {
+                        new Post { PostId = 101, Title = "General Post", Content = "Test", CategoryId = 1, Category = "General", IsHidden = false, IsFlagged = false },
+                        new Post { PostId = 102, Title = "Academic Post", Content = "Test", CategoryId = 2, Category = "Academic", IsHidden = false, IsFlagged = false }
+                    };
+
+                    return new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = JsonContent.Create(dummyPosts)
+                    };
+                }
+                else if (request.Method == HttpMethod.Post && uri.Contains("api/categories/follow"))
+                {
+                    var dto = request.Content?.ReadFromJsonAsync<UserInterest>().Result;
+                    if (dto != null)
+                    {
+                        if (!_inMemoryInterests.Any(ui => ui.UserId == dto.UserId && ui.CategoryId == dto.CategoryId))
+                        {
+                            _inMemoryInterests.Add(new UserInterest { UserId = dto.UserId, CategoryId = dto.CategoryId, CreatedDate = DateTime.UtcNow });
+                        }
+                    }
+                    return new HttpResponseMessage(HttpStatusCode.OK);
+                }
+                else if (request.Method == HttpMethod.Post && uri.Contains("api/categories/unfollow"))
+                {
+                    var dto = request.Content?.ReadFromJsonAsync<UserInterest>().Result;
+                    if (dto != null)
+                    {
+                        var existing = _inMemoryInterests.FirstOrDefault(ui => ui.UserId == dto.UserId && ui.CategoryId == dto.CategoryId);
+                        if (existing != null)
+                        {
+                            _inMemoryInterests.Remove(existing);
+                        }
+                    }
+                    return new HttpResponseMessage(HttpStatusCode.OK);
+                }
+
+                return new HttpResponseMessage(HttpStatusCode.NotFound);
+            });
+
+        return new HttpClient(handlerMock.Object)
+        {
+            BaseAddress = new Uri("https://localhost:7123/")
+        };
+    }
+
     private async Task<AppDatabase> GetTestDatabaseAsync()
     {
-        // Creates a clean, isolated database instance for each unit test run
         var database = new AppDatabase();
         var conn = await database.GetConnectionAsync();
         await conn.CreateTableAsync<UserInterest>();
@@ -20,8 +118,9 @@ public class UserInterestTests
     [Fact]
     public async Task FollowCategory_SavesRecord_ForCorrectUser()
     {
-        var db = await GetTestDatabaseAsync();
-        var service = new CategoryService(db);
+        _inMemoryInterests.Clear();
+        var httpClient = CreateMockHttpClient();
+        var service = new CategoryService(httpClient);
 
         var result = await service.FollowCategoryAsync(userId: 1, categoryId: 10);
         var followedIds = await service.GetFollowedCategoryIdsAsync(1);
@@ -33,8 +132,9 @@ public class UserInterestTests
     [Fact]
     public async Task FollowCategory_DuplicateFollow_IsPrevented()
     {
-        var db = await GetTestDatabaseAsync();
-        var service = new CategoryService(db);
+        _inMemoryInterests.Clear();
+        var httpClient = CreateMockHttpClient();
+        var service = new CategoryService(httpClient);
 
         await service.FollowCategoryAsync(userId: 1, categoryId: 10);
         await service.FollowCategoryAsync(userId: 1, categoryId: 10);
@@ -46,8 +146,9 @@ public class UserInterestTests
     [Fact]
     public async Task UnfollowCategory_RemovesRecord_Correctly()
     {
-        var db = await GetTestDatabaseAsync();
-        var service = new CategoryService(db);
+        _inMemoryInterests.Clear();
+        var httpClient = CreateMockHttpClient();
+        var service = new CategoryService(httpClient);
         await service.FollowCategoryAsync(userId: 1, categoryId: 10);
 
         var unfollowResult = await service.UnfollowCategoryAsync(userId: 1, categoryId: 10);
@@ -60,8 +161,9 @@ public class UserInterestTests
     [Fact]
     public async Task UserInterests_AreIsolated_BetweenUsers()
     {
-        var db = await GetTestDatabaseAsync();
-        var service = new CategoryService(db);
+        _inMemoryInterests.Clear();
+        var httpClient = CreateMockHttpClient();
+        var service = new CategoryService(httpClient);
 
         await service.FollowCategoryAsync(userId: 1, categoryId: 10);
         await service.FollowCategoryAsync(userId: 2, categoryId: 20);
@@ -78,11 +180,14 @@ public class UserInterestTests
     [Fact]
     public async Task FollowingFeed_FiltersAndUpdatesWhenCategoriesChange()
     {
+        _inMemoryInterests.Clear();
+        var httpClient = CreateMockHttpClient();
         var database = await GetTestDatabaseAsync();
         var connection = await database.GetConnectionAsync();
-        var categoryService = new CategoryService(database);
-        var postService = new PostService(database);
-        var authService = new AuthService(database);
+        var categoryService = new CategoryService(httpClient);
+        var postService = new PostService(httpClient);
+        var authService = new AuthService(httpClient);
+
         var user = new User
         {
             DisplayName = "Following Feed User",

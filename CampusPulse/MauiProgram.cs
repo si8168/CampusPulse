@@ -38,6 +38,14 @@ public static class MauiProgram
         // Register Database Singleton
         builder.Services.AddSingleton<AppDatabase>();
 
+        // Register Shared REST API HttpClient
+        builder.Services.AddSingleton(sp => new HttpClient
+        {
+            BaseAddress = new Uri(DeviceInfo.Platform == DevicePlatform.Android
+                ? "https://10.0.2.2:7123/"
+                : "https://localhost:7123/")
+        });
+
         // Register Services
         builder.Services.AddSingleton<AuthService>();
         builder.Services.AddSingleton<PostService>();

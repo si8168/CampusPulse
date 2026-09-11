@@ -108,4 +108,8 @@
 	  </MauiXaml>
 	</ItemGroup>
 
+	<ItemGroup>
+	  <ProjectReference Include="..\CampusPulse.Shared\CampusPulse.Shared.csproj" />
+	</ItemGroup>
+
 </Project>

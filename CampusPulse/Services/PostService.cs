@@ -1,117 +1,77 @@
+using System.Net.Http.Json;
 using CampusPulse.Helpers;
 using CampusPulse.Models;
 
 namespace CampusPulse.Services;
 
 public class PostService
-    {
-        private readonly AppDatabase _database;
+{
+    private readonly HttpClient _httpClient;
 
-        public PostService(AppDatabase database)
+    public PostService(HttpClient httpClient)
+    {
+        _httpClient = httpClient;
+    }
+
+    public async Task<(bool Success, string Message)> CreatePostAsync(string title, string content, string category, User author)
+    {
+        if (string.IsNullOrWhiteSpace(title) ||
+            string.IsNullOrWhiteSpace(content) ||
+            string.IsNullOrWhiteSpace(category) ||
+            author is null)
         {
-            _database = database;
+            return (false, "Title, content, category, and author are required.");
         }
 
-        public async Task<(bool Success, string Message)> CreatePostAsync(string title, string content, string category, User author)
+        var post = new Post
         {
-            if (string.IsNullOrWhiteSpace(title) ||
-                string.IsNullOrWhiteSpace(content) ||
-                string.IsNullOrWhiteSpace(category) ||
-                author is null)
-            {
-                return (false, "Title, content, category, and author are required.");
-            }
+            Title = title.Trim(),
+            Content = content.Trim(),
+            Category = category.Trim(),
+            UserId = author.UserId,
+            AuthorId = author.UserId,
+            AuthorName = author.DisplayName.Trim(),
+            CreatedDate = DateTime.UtcNow,
+            UpdatedDate = DateTime.UtcNow
+        };
 
-            var db = await _database.GetConnectionAsync();
-
-            var storedAuthor = author.UserId > 0
-                ? await db.FindAsync<User>(author.UserId)
-                : null;
-
-            if (storedAuthor is null && !string.IsNullOrWhiteSpace(author.Email))
-            {
-                var normalizedEmail = author.Email.Trim().ToLowerInvariant();
-                storedAuthor = await db.Table<User>()
-                    .FirstOrDefaultAsync(user => user.Email == normalizedEmail);
-            }
-
-            if (storedAuthor is null)
-            {
-                storedAuthor = new User
-                {
-                    UserId = author.UserId,
-                    DisplayName = author.DisplayName.Trim(),
-                    Email = string.IsNullOrWhiteSpace(author.Email)
-                        ? $"user-{Guid.NewGuid():N}@campuspulse.local"
-                        : author.Email.Trim().ToLowerInvariant(),
-                    PasswordHash = PasswordHasher.HashPassword(Guid.NewGuid().ToString("N")),
-                    Role = author.Role,
-                    IsActive = author.IsActive,
-                    CreatedDate = author.CreatedDate
-                };
-
-                await db.InsertAsync(storedAuthor);
-            }
-
-            var categoryName = category.Trim();
-            var storedCategory = (await db.Table<Category>().ToListAsync())
-                .FirstOrDefault(existing =>
-                    string.Equals(existing.Name, categoryName, StringComparison.OrdinalIgnoreCase));
-
-            if (storedCategory is null)
-            {
-                storedCategory = new Category { Name = categoryName };
-                await db.InsertAsync(storedCategory);
-            }
-
-            var now = DateTime.UtcNow;
-
-            var newPost = new Post
-            {
-                UserId = storedAuthor.UserId,
-                Title = title.Trim(),
-                Content = content.Trim(),
-                CategoryId = storedCategory.CategoryId,
-                Category = storedCategory.Name,
-                AuthorId = author.UserId > 0 ? author.UserId : storedAuthor.UserId,
-                AuthorName = author.DisplayName.Trim(),
-                CreatedDate = now,
-                UpdatedDate = now,
-                IsHidden = false,
-                IsFlagged = false
-            };
-
-            return await db.InsertAsync(newPost) == 1
+        try
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/posts", post);
+            return response.IsSuccessStatusCode
                 ? (true, "Post created successfully.")
                 : (false, "The post could not be created.");
         }
-
-        public async Task<List<Post>> GetVisiblePostsAsync(bool includeFlagged = false)
+        catch (Exception ex)
         {
-            var db = await _database.GetConnectionAsync();
-
-            if (includeFlagged)
-            {
-                return await db.Table<Post>()
-                    .Where(post => post.IsHidden == false)
-                    .OrderByDescending(post => post.CreatedDate)
-                    .ToListAsync();
-            }
-
-            return await db.Table<Post>()
-                .Where(post => post.IsHidden == false && post.IsFlagged == false)
-                .OrderByDescending(post => post.CreatedDate)
-                .ToListAsync();
+            return (false, $"Connection error: {ex.Message}");
         }
+    }
+
+    public async Task<List<Post>> GetVisiblePostsAsync(bool includeFlagged = false)
+    {
+        try
+        {
+            var posts = await _httpClient.GetFromJsonAsync<List<Post>>($"api/posts?includeFlagged={includeFlagged}");
+            return posts ?? new List<Post>();
+        }
+        catch
+        {
+            return new List<Post>();
+        }
+    }
 
     public async Task<List<Post>> GetPostsByUserAsync(int userId)
     {
-        var connection = await _database.GetConnectionAsync();
-
-        return await connection.Table<Post>()
-            .Where(post => post.UserId == userId)
-            .OrderByDescending(post => post.CreatedDate)
-            .ToListAsync();
+        try
+        {
+            var posts = await _httpClient.GetFromJsonAsync<List<Post>>($"api/posts/user/{userId}");
+            return posts ?? new List<Post>();
+        }
+        catch
+        {
+            return new List<Post>();
+        }
     }
 
     public async Task<UserActivityCounts> GetUserActivityCountsAsync(int userId)
@@ -119,40 +79,50 @@ public class PostService
         if (userId <= 0)
             return new UserActivityCounts(0, 0);
 
-        var connection = await _database.GetConnectionAsync();
-        var commentCount = await connection.Table<Comment>()
-            .Where(comment => comment.UserId == userId)
-            .CountAsync();
-        var likeCount = await connection.Table<Reaction>()
-            .Where(reaction =>
-                reaction.UserId == userId &&
-                reaction.ReactionType == Reaction.LikeType)
-            .CountAsync();
-
-        return new UserActivityCounts(commentCount, likeCount);
+        try
+        {
+            var result = await _httpClient.GetFromJsonAsync<UserActivityCounts>($"api/posts/activity-counts/{userId}");
+            return result ?? new UserActivityCounts(0, 0);
+        }
+        catch
+        {
+            return new UserActivityCounts(0, 0);
+        }
     }
 
     public async Task<Post?> GetPostAsync(int postId)
     {
-        var connection = await _database.GetConnectionAsync();
-        return await connection.FindAsync<Post>(postId);
+        try
+        {
+            return await _httpClient.GetFromJsonAsync<Post>($"api/posts/{postId}");
+        }
+        catch
+        {
+            return null;
+        }
     }
 
-    public async Task<IReadOnlyDictionary<int, string>> GetAuthorDisplayNamesAsync(
-        IEnumerable<int> userIds)
+    public async Task<IReadOnlyDictionary<int, string>> GetAuthorDisplayNamesAsync(IEnumerable<int> userIds)
     {
         var requestedUserIds = userIds.ToHashSet();
         if (requestedUserIds.Count == 0)
             return new Dictionary<int, string>();
 
-        var connection = await _database.GetConnectionAsync();
-        var users = await connection.Table<User>()
-            .Where(user => requestedUserIds.Contains(user.UserId))
-            .ToListAsync();
+        try
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/users/display-names", requestedUserIds);
+            if (response.IsSuccessStatusCode)
+            {
+                var dict = await response.Content.ReadFromJsonAsync<Dictionary<int, string>>();
+                return dict ?? new Dictionary<int, string>();
+            }
+        }
+        catch
+        {
+            // Fallback
+        }
 
-        return users
-            .Where(user => requestedUserIds.Contains(user.UserId))
-            .ToDictionary(user => user.UserId, user => user.DisplayName);
+        return new Dictionary<int, string>();
     }
 
     public async Task<IReadOnlyDictionary<int, PostInteractionSummary>> GetInteractionSummariesAsync(
@@ -163,93 +133,52 @@ public class PostService
         if (requestedPostIds.Count == 0)
             return new Dictionary<int, PostInteractionSummary>();
 
-        var connection = await _database.GetConnectionAsync();
-        var reactions = await connection.Table<Reaction>()
-            .Where(reaction => reaction.ReactionType == Reaction.LikeType)
-            .ToListAsync();
-        var comments = await connection.Table<Comment>().ToListAsync();
+        try
+        {
+            var response = await _httpClient.PostAsJsonAsync($"api/posts/summaries?currentUserId={currentUserId}", requestedPostIds);
+            if (response.IsSuccessStatusCode)
+            {
+                var dict = await response.Content.ReadFromJsonAsync<Dictionary<int, PostInteractionSummary>>();
+                return dict ?? new Dictionary<int, PostInteractionSummary>();
+            }
+        }
+        catch
+        {
+            // Fallback
+        }
 
-        var likesByPost = reactions
-            .Where(reaction => requestedPostIds.Contains(reaction.PostId))
-            .GroupBy(reaction => reaction.PostId)
-            .ToDictionary(group => group.Key, group => group.Count());
-        var commentsByPost = comments
-            .Where(comment => requestedPostIds.Contains(comment.PostId))
-            .GroupBy(comment => comment.PostId)
-            .ToDictionary(group => group.Key, group => group.Count());
-        var likedPostIds = reactions
-            .Where(reaction => reaction.UserId == currentUserId &&
-                               requestedPostIds.Contains(reaction.PostId))
-            .Select(reaction => reaction.PostId)
-            .ToHashSet();
-
-        return requestedPostIds.ToDictionary(
-            postId => postId,
-            postId => new PostInteractionSummary(
-                postId,
-                likesByPost.GetValueOrDefault(postId),
-                commentsByPost.GetValueOrDefault(postId),
-                likedPostIds.Contains(postId)));
+        return new Dictionary<int, PostInteractionSummary>();
     }
 
     public async Task<PostInteractionSummary?> ToggleLikeAsync(int postId, int userId)
     {
-        var connection = await _database.GetConnectionAsync();
-        var post = await connection.FindAsync<Post>(postId);
-        var user = await connection.FindAsync<User>(userId);
-
-        if (post is null || post.IsHidden || user is null || !user.IsActive)
-            return null;
-
-        var existingLike = await connection.Table<Reaction>()
-            .FirstOrDefaultAsync(reaction =>
-                reaction.PostId == postId &&
-                reaction.UserId == userId &&
-                reaction.ReactionType == Reaction.LikeType);
-
-        var isLiked = existingLike is null;
-        if (existingLike is null)
+        try
         {
-            await connection.InsertAsync(new Reaction
+            var response = await _httpClient.PostAsync($"api/posts/{postId}/like?userId={userId}", null);
+            if (response.IsSuccessStatusCode)
             {
-                PostId = postId,
-                UserId = userId,
-                ReactionType = Reaction.LikeType,
-                CreatedDate = DateTime.UtcNow
-            });
+                return await response.Content.ReadFromJsonAsync<PostInteractionSummary>();
+            }
         }
-        else
+        catch
         {
-            await connection.DeleteAsync(existingLike);
+            // Fallback
         }
 
-        var likeCount = await connection.Table<Reaction>()
-            .Where(reaction =>
-                reaction.PostId == postId &&
-                reaction.ReactionType == Reaction.LikeType)
-            .CountAsync();
-        var commentCount = await connection.Table<Comment>()
-            .Where(comment => comment.PostId == postId)
-            .CountAsync();
-
-        return new PostInteractionSummary(postId, likeCount, commentCount, isLiked);
+        return null;
     }
 
     public async Task<List<PostCommentDetails>> GetCommentsAsync(int postId)
     {
-        var connection = await _database.GetConnectionAsync();
-        var comments = await connection.Table<Comment>()
-            .Where(comment => comment.PostId == postId)
-            .OrderBy(comment => comment.CreatedDate)
-            .ToListAsync();
-        var authorNames = await GetAuthorDisplayNamesAsync(
-            comments.Select(comment => comment.UserId));
-
-        return comments
-            .Select(comment => new PostCommentDetails(
-                comment,
-                authorNames.GetValueOrDefault(comment.UserId, "Unknown user")))
-            .ToList();
+        try
+        {
+            var comments = await _httpClient.GetFromJsonAsync<List<PostCommentDetails>>($"api/posts/{postId}/comments");
+            return comments ?? new List<PostCommentDetails>();
+        }
+        catch
+        {
+            return new List<PostCommentDetails>();
+        }
     }
 
     public async Task<(PostCommentDetails? Comment, string ErrorMessage)> AddCommentAsync(
@@ -267,44 +196,22 @@ public class PostService
         if (ContentModeration.ContainsFilteredLanguage(cleanedContent))
             return (null, ContentModeration.CommentRejectedMessage);
 
-        var connection = await _database.GetConnectionAsync();
-        var post = await connection.FindAsync<Post>(postId);
-        var user = await connection.FindAsync<User>(userId);
-
-        if (post is null || post.IsHidden)
-            return (null, "This post is no longer available.");
-
-        if (user is null || !user.IsActive)
-            return (null, "Sign in with an active account to comment.");
-
-        var isAdmin = string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase);
-        if (!isAdmin)
+        try
         {
-            var existingCommentCount = await connection.Table<Comment>()
-                .Where(comment =>
-                    comment.PostId == postId && comment.UserId == userId)
-                .CountAsync();
-
-            if (existingCommentCount >= Comment.StudentLimitPerPost)
+            var response = await _httpClient.PostAsJsonAsync($"api/posts/{postId}/comments?userId={userId}", cleanedContent);
+            if (response.IsSuccessStatusCode)
             {
-                return (
-                    null,
-                    $"Students can add up to {Comment.StudentLimitPerPost} comments to each post.");
+                var result = await response.Content.ReadFromJsonAsync<PostCommentDetails>();
+                return (result, string.Empty);
             }
+
+            var err = await response.Content.ReadAsStringAsync();
+            return (null, string.IsNullOrWhiteSpace(err) ? "The comment could not be posted." : err);
         }
-
-        var comment = new Comment
+        catch (Exception ex)
         {
-            PostId = postId,
-            UserId = userId,
-            Content = cleanedContent,
-            CreatedDate = DateTime.UtcNow
-        };
-
-        if (await connection.InsertAsync(comment) != 1)
-            return (null, "The comment could not be posted.");
-
-        return (new PostCommentDetails(comment, user.DisplayName), string.Empty);
+            return (null, $"Connection error: {ex.Message}");
+        }
     }
 
     public async Task<(Comment? Comment, string ErrorMessage)> UpdateOwnedCommentAsync(
@@ -322,66 +229,52 @@ public class PostService
         if (ContentModeration.ContainsFilteredLanguage(cleanedContent))
             return (null, ContentModeration.CommentRejectedMessage);
 
-        var connection = await _database.GetConnectionAsync();
-        var user = await connection.FindAsync<User>(userId);
-        if (user is null || !user.IsActive)
-            return (null, "Sign in with an active account to edit comments.");
+        try
+        {
+            var response = await _httpClient.PutAsJsonAsync($"api/posts/comments/{commentId}?userId={userId}", cleanedContent);
+            if (response.IsSuccessStatusCode)
+            {
+                var updated = await response.Content.ReadFromJsonAsync<Comment>();
+                return (updated, string.Empty);
+            }
 
-        var comment = await connection.Table<Comment>()
-            .FirstOrDefaultAsync(existing =>
-                existing.CommentId == commentId && existing.UserId == userId);
-
-        if (comment is null)
-            return (null, "You can only edit comments that you wrote.");
-
-        var post = await connection.FindAsync<Post>(comment.PostId);
-        if (post is null)
-            return (null, "This post is no longer available.");
-
-        comment.Content = cleanedContent;
-        return await connection.UpdateAsync(comment) == 1
-            ? (comment, string.Empty)
-            : (null, "The comment could not be updated.");
+            var err = await response.Content.ReadAsStringAsync();
+            return (null, string.IsNullOrWhiteSpace(err) ? "The comment could not be updated." : err);
+        }
+        catch (Exception ex)
+        {
+            return (null, $"Connection error: {ex.Message}");
+        }
     }
 
     public async Task<(bool Success, string ErrorMessage)> DeleteOwnedCommentAsync(
         int commentId,
         int userId)
     {
-        var connection = await _database.GetConnectionAsync();
-        var user = await connection.FindAsync<User>(userId);
-        if (user is null || !user.IsActive)
-            return (false, "Sign in with an active account to delete comments.");
-
-        var comment = await connection.Table<Comment>()
-            .FirstOrDefaultAsync(existing =>
-                existing.CommentId == commentId && existing.UserId == userId);
-
-        if (comment is null)
-            return (false, "You can only delete comments that you wrote.");
-
-        var deletedRows = 0;
-        await connection.RunInTransactionAsync(database =>
+        try
         {
-            database.Execute(
-                "DELETE FROM \"Report\" WHERE \"TargetType\" = ? AND \"TargetId\" = ?",
-                Report.CommentTargetType,
-                comment.CommentId);
-            deletedRows = database.Delete(comment);
-        });
-
-        return deletedRows == 1
-            ? (true, string.Empty)
-            : (false, "The comment could not be deleted.");
+            var response = await _httpClient.DeleteAsync($"api/posts/comments/{commentId}?userId={userId}");
+            return response.IsSuccessStatusCode
+                ? (true, string.Empty)
+                : (false, "The comment could not be deleted.");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Connection error: {ex.Message}");
+        }
     }
 
     public async Task<List<Category>> GetCategoriesAsync()
     {
-        var connection = await _database.GetConnectionAsync();
-
-        return await connection.Table<Category>()
-            .OrderBy(category => category.Name)
-            .ToListAsync();
+        try
+        {
+            var categories = await _httpClient.GetFromJsonAsync<List<Category>>("api/categories");
+            return categories ?? new List<Category>();
+        }
+        catch
+        {
+            return new List<Category>();
+        }
     }
 
     public async Task<bool> CreatePostAsync(
@@ -393,12 +286,6 @@ public class PostService
         if (ContentModeration.ContainsFilteredLanguage(title, content))
             return false;
 
-        var connection = await _database.GetConnectionAsync();
-        var author = await connection.FindAsync<User>(userId);
-        var category = await connection.FindAsync<Category>(categoryId);
-        if (author is null || !author.IsActive || category is null)
-            return false;
-
         var now = DateTime.UtcNow;
         var post = new Post
         {
@@ -406,24 +293,34 @@ public class PostService
             Title = title.Trim(),
             Content = content.Trim(),
             CategoryId = categoryId,
-            Category = category.Name,
             CreatedDate = now,
             UpdatedDate = now,
             IsHidden = false,
-            AuthorId = author.UserId,
-            AuthorName = author.DisplayName,
+            AuthorId = userId,
             IsFlagged = false
         };
 
-        return await connection.InsertAsync(post) == 1;
+        try
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/posts", post);
+            return response.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public async Task<Post?> GetOwnedPostAsync(int postId, int userId)
     {
-        var connection = await _database.GetConnectionAsync();
-
-        return await connection.Table<Post>()
-            .FirstOrDefaultAsync(post => post.PostId == postId && post.UserId == userId);
+        try
+        {
+            return await _httpClient.GetFromJsonAsync<Post>($"api/posts/{postId}/owned?userId={userId}");
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public async Task<bool> UpdateOwnedPostAsync(
@@ -436,72 +333,50 @@ public class PostService
         if (ContentModeration.ContainsFilteredLanguage(title, content))
             return false;
 
-        var connection = await _database.GetConnectionAsync();
-        var post = await connection.Table<Post>()
-            .FirstOrDefaultAsync(existing =>
-                existing.PostId == postId && existing.UserId == userId);
+        var post = new Post
+        {
+            PostId = postId,
+            UserId = userId,
+            Title = title,
+            Content = content,
+            UpdatedDate = updatedDate
+        };
 
-        if (post is null)
+        try
+        {
+            var response = await _httpClient.PutAsJsonAsync($"api/posts/{postId}?userId={userId}", post);
+            return response.IsSuccessStatusCode;
+        }
+        catch
+        {
             return false;
-
-        post.Title = title;
-        post.Content = content;
-        post.UpdatedDate = updatedDate;
-
-        return await connection.UpdateAsync(post) == 1;
+        }
     }
 
     public async Task<bool> DeleteOwnedPostAsync(int postId, int userId)
     {
-        var connection = await _database.GetConnectionAsync();
-        var post = await connection.Table<Post>()
-            .FirstOrDefaultAsync(existing =>
-                existing.PostId == postId && existing.UserId == userId);
-
-        return post is not null && await DeletePostAndRelatedDataAsync(post);
+        try
+        {
+            var response = await _httpClient.DeleteAsync($"api/posts/{postId}?userId={userId}");
+            return response.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public async Task<bool> DeletePostAsync(int postId, int requesterUserId, bool isAdmin)
     {
-        var connection = await _database.GetConnectionAsync();
-        var post = await connection.FindAsync<Post>(postId);
-
-        if (post is null || (!isAdmin && post.UserId != requesterUserId))
-            return false;
-
-        return await DeletePostAndRelatedDataAsync(post);
-    }
-
-    private async Task<bool> DeletePostAndRelatedDataAsync(Post post)
-    {
-        var connection = await _database.GetConnectionAsync();
-        var deletedRows = 0;
-
-        await connection.RunInTransactionAsync(database =>
+        try
         {
-            database.Execute(
-                """
-                DELETE FROM "Report"
-                WHERE "TargetType" = ?
-                  AND "TargetId" IN
-                  (
-                      SELECT "CommentId"
-                      FROM "Comment"
-                      WHERE "PostId" = ?
-                  )
-                """,
-                Report.CommentTargetType,
-                post.PostId);
-            database.Execute("DELETE FROM \"Comment\" WHERE \"PostId\" = ?", post.PostId);
-            database.Execute("DELETE FROM \"Reaction\" WHERE \"PostId\" = ?", post.PostId);
-            database.Execute(
-                "DELETE FROM \"Report\" WHERE \"TargetType\" = ? AND \"TargetId\" = ?",
-                Report.PostTargetType,
-                post.PostId);
-            deletedRows = database.Delete(post);
-        });
-
-        return deletedRows == 1;
+            var response = await _httpClient.DeleteAsync($"api/posts/{postId}?requesterUserId={requesterUserId}&isAdmin={isAdmin}");
+            return response.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
     }
 }
 

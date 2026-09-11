@@ -323,7 +323,7 @@
 
                     <!-- Moderation Action -->
                     <Button
-                        Text="Manage Reports"
+                        Text="Moderation Actions"
                         BackgroundColor="{StaticResource PrimaryBlue}"
                         TextColor="{StaticResource PrimaryDark}"
                         Padding="12"

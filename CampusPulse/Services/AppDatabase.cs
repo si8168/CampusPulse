@@ -158,6 +158,7 @@ public class AppDatabase
         await SeedCategoriesAsync(database);
         await SeedUsersAsync(database);
         await SeedPostsAsync(database);
+        await SeedEventsAsync(database);
     }
 
     private static async Task SeedCategoriesAsync(SQLiteAsyncConnection database)
@@ -281,6 +282,41 @@ public class AppDatabase
                     IsFlagged = false
                 });
             }
+        }
+    }
+
+    private static async Task SeedEventsAsync(SQLiteAsyncConnection database)
+    {
+        var existingEvents = await database.Table<Event>().ToListAsync();
+        if (existingEvents.Count == 0)
+        {
+            await database.InsertAllAsync(new[]
+            {
+                new Event
+                {
+                    Title = "Campus Welcome BBQ 2026",
+                    Description = "Join us at the main quad this Friday for free food, music, and club sign-ups!",
+                    Location = "Main Quad",
+                    EventDate = DateTime.UtcNow.AddDays(3),
+                    CreatedDate = DateTime.UtcNow
+                },
+                new Event
+                {
+                    Title = "Annual Tech Hackathon Kickoff",
+                    Description = "48 hours of coding, prizes, and free pizza in the innovation hub.",
+                    Location = "Innovation Hub Room 101",
+                    EventDate = DateTime.UtcNow.AddDays(7),
+                    CreatedDate = DateTime.UtcNow
+                },
+                new Event
+                {
+                    Title = "Open Mic Night & Talent Showcase",
+                    Description = "Show off your musical, comedy, or poetic talents at the student hub stage.",
+                    Location = "Student Hub Stage",
+                    EventDate = DateTime.UtcNow.AddDays(10),
+                    CreatedDate = DateTime.UtcNow
+                }
+            });
         }
     }
 

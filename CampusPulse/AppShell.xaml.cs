@@ -15,6 +15,9 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(nameof(ReportPostPage), typeof(ReportPostPage));
         Routing.RegisterRoute("adminmoderation", typeof(Views.AdminModerationPage));
 
+        // ADD THIS LINE TO FIX EVENT NAVIGATION:
+        Routing.RegisterRoute("eventdetail", typeof(EventDetailPage));
+
         // Default Admin tab to hidden on initial startup
         UpdateAdminTabVisibility(false);
     }

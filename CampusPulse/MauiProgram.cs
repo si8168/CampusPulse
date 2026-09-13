@@ -38,12 +38,25 @@ public static class MauiProgram
         // Register Database Singleton
         builder.Services.AddSingleton<AppDatabase>();
 
-        // Register Shared REST API HttpClient
-        builder.Services.AddSingleton(sp => new HttpClient
+        // Register Shared REST API HttpClient with HTTP for local emulator communication and an explicit timeout
+        builder.Services.AddSingleton(sp =>
         {
-            BaseAddress = new Uri(DeviceInfo.Platform == DevicePlatform.Android
-                ? "https://10.0.2.2:7123/"
-                : "https://localhost:7123/")
+#if ANDROID && DEBUG
+            var handler = new HttpClientHandler
+            {
+                ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+            };
+            var client = new HttpClient(handler);
+#else
+            var client = new HttpClient();
+#endif
+            client.BaseAddress = new Uri(DeviceInfo.Platform == DevicePlatform.Android
+                ? "http://10.0.2.2:5007/"
+                : "http://localhost:5007/");
+
+            // Prevent Android ANR freezes by failing fast on network delays
+            client.Timeout = TimeSpan.FromSeconds(10);
+            return client;
         });
 
         // Register Services
@@ -71,6 +84,8 @@ public static class MauiProgram
         builder.Services.AddTransient<ReportPostPage>();
         builder.Services.AddTransient<ReportPostViewModel>();
         builder.Services.AddTransient<EventsPage>();
+        builder.Services.AddTransient<EventDetailPage>();
+        builder.Services.AddTransient<EventDetailViewModel>();
         builder.Services.AddTransient<EventsViewModel>();
         builder.Services.AddTransient<RegisterViewModel>();
         builder.Services.AddTransient<RegisterPage>();

@@ -1,24 +1,22 @@
+using System.Net.Http.Json;
 using CampusPulse.Models;
-using SQLite;
 
 namespace CampusPulse.Services;
 
 public class EventService
 {
-    private readonly AppDatabase _appDatabase;
+    private readonly HttpClient _httpClient;
     private const int DefaultEventCapacity = 50;
 
-    public EventService(AppDatabase appDatabase)
+    public EventService(HttpClient httpClient)
     {
-        _appDatabase = appDatabase;
+        _httpClient = httpClient;
     }
 
     public async Task<(bool Success, string Message)> CreateEventAsync(string title, string description, string location, DateTime eventDate)
     {
         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(location))
             return (false, "Title and location are required.");
-
-        var db = await _appDatabase.GetConnectionAsync();
 
         var newEvent = new Event
         {
@@ -29,81 +27,106 @@ public class EventService
             CreatedDate = DateTime.UtcNow
         };
 
-        await db.InsertAsync(newEvent);
-        return (true, "Event created successfully.");
+        try
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/events", newEvent);
+            return response.IsSuccessStatusCode
+                ? (true, "Event created successfully.")
+                : (false, "The event could not be created.");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Connection error: {ex.Message}");
+        }
     }
 
     public async Task<List<Event>> GetAllEventsAsync()
     {
-        var database = await _appDatabase.GetConnectionAsync();
-        return await database.Table<Event>().ToListAsync();
+        try
+        {
+            var events = await _httpClient.GetFromJsonAsync<List<Event>>("api/events");
+            return events ?? new List<Event>();
+        }
+        catch
+        {
+            return new List<Event>();
+        }
     }
 
     public async Task<Event?> GetEventByIdAsync(int eventId)
     {
-        var database = await _appDatabase.GetConnectionAsync();
-        return await database.Table<Event>()
-            .FirstOrDefaultAsync(e => e.EventId == eventId);
+        try
+        {
+            return await _httpClient.GetFromJsonAsync<Event>($"api/events/{eventId}");
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public async Task<List<Event>> GetEventsByUserAsync(int userId)
     {
-        var database = await _appDatabase.GetConnectionAsync();
-        return await database.Table<Event>()
-            .Where(e => e.CreatedByUserId == userId)
-            .ToListAsync();
+        try
+        {
+            var events = await _httpClient.GetFromJsonAsync<List<Event>>($"api/events/user/{userId}");
+            return events ?? new List<Event>();
+        }
+        catch
+        {
+            return new List<Event>();
+        }
     }
 
     public async Task<bool> JoinEventAsync(int eventId, int userId)
     {
-        var database = await _appDatabase.GetConnectionAsync();
-        var existingRegistration = await database.Table<EventRegistration>()
-            .FirstOrDefaultAsync(r => r.EventId == eventId && r.UserId == userId);
-
-        if (existingRegistration != null)
-            return false;
-
-        if (!await CanJoinEventAsync(eventId))
-            return false;
-
-        var registration = new EventRegistration
+        try
         {
-            EventId = eventId,
-            UserId = userId,
-            RegistrationDate = DateTime.UtcNow
-        };
-
-        await database.InsertAsync(registration);
-        return true;
+            var response = await _httpClient.PostAsync($"api/events/{eventId}/join?userId={userId}", null);
+            return response.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public async Task<bool> LeaveEventAsync(int eventId, int userId)
     {
-        var database = await _appDatabase.GetConnectionAsync();
-        var registration = await database.Table<EventRegistration>()
-            .FirstOrDefaultAsync(r => r.EventId == eventId && r.UserId == userId);
-
-        if (registration == null)
+        try
+        {
+            var response = await _httpClient.DeleteAsync($"api/events/{eventId}/leave?userId={userId}");
+            return response.IsSuccessStatusCode;
+        }
+        catch
+        {
             return false;
-
-        await database.DeleteAsync(registration);
-        return true;
+        }
     }
 
     public async Task<bool> CanJoinEventAsync(int eventId)
     {
-        var database = await _appDatabase.GetConnectionAsync();
-        var registrationCount = await database.Table<EventRegistration>()
-            .CountAsync(r => r.EventId == eventId);
-
-        return registrationCount < DefaultEventCapacity;
+        try
+        {
+            var count = await _httpClient.GetFromJsonAsync<int>($"api/events/{eventId}/attendance");
+            return count < DefaultEventCapacity;
+        }
+        catch
+        {
+            return true;
+        }
     }
 
     public async Task<int> GetEventAttendanceAsync(int eventId)
     {
-        var database = await _appDatabase.GetConnectionAsync();
-        return await database.Table<EventRegistration>()
-            .CountAsync(r => r.EventId == eventId);
+        try
+        {
+            return await _httpClient.GetFromJsonAsync<int>($"api/events/{eventId}/attendance");
+        }
+        catch
+        {
+            return 0;
+        }
     }
 
     public async Task<int> GetEventRemainingCapacityAsync(int eventId)
@@ -114,18 +137,26 @@ public class EventService
 
     public async Task<List<EventRegistration>> GetEventRegistrationsAsync(int eventId)
     {
-        var database = await _appDatabase.GetConnectionAsync();
-        return await database.Table<EventRegistration>()
-            .Where(r => r.EventId == eventId)
-            .ToListAsync();
+        try
+        {
+            var regs = await _httpClient.GetFromJsonAsync<List<EventRegistration>>($"api/events/{eventId}/registrations");
+            return regs ?? new List<EventRegistration>();
+        }
+        catch
+        {
+            return new List<EventRegistration>();
+        }
     }
 
     public async Task<bool> IsUserRegisteredAsync(int eventId, int userId)
     {
-        var database = await _appDatabase.GetConnectionAsync();
-        var registration = await database.Table<EventRegistration>()
-            .FirstOrDefaultAsync(r => r.EventId == eventId && r.UserId == userId);
-
-        return registration != null;
+        try
+        {
+            return await _httpClient.GetFromJsonAsync<bool>($"api/events/{eventId}/registered?userId={userId}");
+        }
+        catch
+        {
+            return false;
+        }
     }
 }

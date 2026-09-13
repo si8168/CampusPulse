@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8" ?>
-
 <ContentPage
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -57,31 +56,14 @@
                     Stroke="#E0E0E0"
                     StrokeThickness="1"
                     BackgroundColor="White">
-
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="8" />
                     </Border.StrokeShape>
-
                     <VerticalStackLayout Spacing="4">
-
-                        <Label
-                            Text="Date &amp; Time"
-                            FontSize="14"
-                            FontAttributes="Bold"
-                            TextColor="#555555" />
-
-                        <Label
-                            Text="{Binding EventDetail.EventDate, StringFormat='{0:dddd, MMMM dd, yyyy}'}"
-                            FontSize="13"
-                            TextColor="#333333" />
-
-                        <Label
-                            Text="{Binding EventDetail.EventDate, StringFormat='{0:hh:mm tt}'}"
-                            FontSize="13"
-                            TextColor="#333333" />
-
+                        <Label Text="Date &amp; Time" FontSize="14" FontAttributes="Bold" TextColor="#555555" />
+                        <Label Text="{Binding EventDetail.EventDate, StringFormat='{0:dddd, MMMM dd, yyyy}'}" FontSize="13" TextColor="#333333" />
+                        <Label Text="{Binding EventDetail.EventDate, StringFormat='{0:hh:mm tt}'}" FontSize="13" TextColor="#333333" />
                     </VerticalStackLayout>
-
                 </Border>
 
                 <!-- Location Card -->
@@ -90,27 +72,13 @@
                     Stroke="#E0E0E0"
                     StrokeThickness="1"
                     BackgroundColor="White">
-
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="8" />
                     </Border.StrokeShape>
-
                     <VerticalStackLayout Spacing="4">
-
-                        <Label
-                            Text="📍 Location"
-                            FontSize="14"
-                            FontAttributes="Bold"
-                            TextColor="#555555" />
-
-                        <Label
-                            Text="{Binding EventDetail.Location}"
-                            FontSize="13"
-                            TextColor="#333333"
-                            LineBreakMode="WordWrap" />
-
+                        <Label Text="📍 Location" FontSize="14" FontAttributes="Bold" TextColor="#555555" />
+                        <Label Text="{Binding EventDetail.Location}" FontSize="13" TextColor="#333333" LineBreakMode="WordWrap" />
                     </VerticalStackLayout>
-
                 </Border>
 
                 <!-- Description Card -->
@@ -119,27 +87,13 @@
                     Stroke="#E0E0E0"
                     StrokeThickness="1"
                     BackgroundColor="White">
-
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="8" />
                     </Border.StrokeShape>
-
                     <VerticalStackLayout Spacing="4">
-
-                        <Label
-                            Text="Description"
-                            FontSize="14"
-                            FontAttributes="Bold"
-                            TextColor="#555555" />
-
-                        <Label
-                            Text="{Binding EventDetail.Description}"
-                            FontSize="13"
-                            TextColor="#333333"
-                            LineBreakMode="WordWrap" />
-
+                        <Label Text="Description" FontSize="14" FontAttributes="Bold" TextColor="#555555" />
+                        <Label Text="{Binding EventDetail.Description}" FontSize="13" TextColor="#333333" LineBreakMode="WordWrap" />
                     </VerticalStackLayout>
-
                 </Border>
 
                 <!-- Attendance and Capacity Card -->
@@ -148,55 +102,22 @@
                     Stroke="#E0E0E0"
                     StrokeThickness="1"
                     BackgroundColor="White">
-
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="8" />
                     </Border.StrokeShape>
-
-                    <Grid
-                        ColumnDefinitions="*,*"
-                        ColumnSpacing="12">
-
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <!-- Attendance -->
-                        <VerticalStackLayout
-                            Grid.Column="0"
-                            Spacing="4">
-
-                            <Label
-                                Text="Attending"
-                                FontSize="12"
-                                FontAttributes="Bold"
-                                TextColor="#555555" />
-
-                            <Label
-                                Text="{Binding Attendance}"
-                                FontSize="18"
-                                FontAttributes="Bold"
-                                TextColor="#007AFF" />
-
+                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                            <Label Text="Attending" FontSize="12" FontAttributes="Bold" TextColor="#555555" />
+                            <Label Text="{Binding Attendance}" FontSize="18" FontAttributes="Bold" TextColor="#007AFF" />
                         </VerticalStackLayout>
 
                         <!-- Remaining Capacity -->
-                        <VerticalStackLayout
-                            Grid.Column="1"
-                            Spacing="4">
-
-                            <Label
-                                Text="Spots Available"
-                                FontSize="12"
-                                FontAttributes="Bold"
-                                TextColor="#555555" />
-
-                            <Label
-                                Text="{Binding RemainingCapacity}"
-                                FontSize="18"
-                                FontAttributes="Bold"
-                                TextColor="{Binding RemainingCapacity, Converter={StaticResource CapacityColorConverter}}" />
-
+                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                            <Label Text="Spots Available" FontSize="12" FontAttributes="Bold" TextColor="#555555" />
+                            <Label Text="{Binding RemainingCapacity}" FontSize="18" FontAttributes="Bold" TextColor="{Binding CapacityColor}" />
                         </VerticalStackLayout>
-
                     </Grid>
-
                 </Border>
 
             </VerticalStackLayout>
@@ -219,7 +140,7 @@
                 FontAttributes="Bold"
                 CornerRadius="8"
                 Command="{Binding ToggleRegistrationCommand}"
-                IsEnabled="{Binding IsLoading, Converter={StaticResource InvertedBoolConverter}}" />
+                IsEnabled="{Binding IsNotLoading}" />
 
         </VerticalStackLayout>
 
@@ -233,5 +154,4 @@
             HorizontalOptions="Center" />
 
     </Grid>
-
 </ContentPage>

@@ -7,22 +7,8 @@
 		<Nullable>enable</Nullable>
 		<IsPackable>false</IsPackable>
 		<IsTestProject>true</IsTestProject>
-
-		<!-- Disable MAUI asset processing -->
 		<EnableMauiAssetProcessing>false</EnableMauiAssetProcessing>
-		<ResizetizerIncludeSelf>false</ResizetizerIncludeSelf>
 	</PropertyGroup>
-
-	<!-- Clear MAUI image collection targets before build -->
-	<Target Name="ClearMauiAssetsBeforeBuild" BeforeTargets="ResizetizeImages;_ProcessMauiImages;ProcessMauiImages">
-		<ItemGroup>
-			<MauiIcon Remove="@(MauiIcon)" />
-			<MauiImage Remove="@(MauiImage)" />
-			<MauiSplashScreen Remove="@(MauiSplashScreen)" />
-			<MauiFont Remove="@(MauiFont)" />
-			<MauiAsset Remove="@(MauiAsset)" />
-		</ItemGroup>
-	</Target>
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.10.0" />
@@ -35,10 +21,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- Strip MAUI design assets from the project reference -->
 		<ProjectReference Include="..\CampusPulse\CampusPulse.csproj">
 			<GlobalPropertiesToRemove>EnableMauiAssetProcessing</GlobalPropertiesToRemove>
-			<ExcludeAssets>contentFiles</ExcludeAssets>
 		</ProjectReference>
 	</ItemGroup>
 

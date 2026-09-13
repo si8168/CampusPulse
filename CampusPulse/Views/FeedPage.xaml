@@ -118,7 +118,8 @@
 
         <CollectionView Grid.Row="4"
                         Margin="0,10,0,0"
-                        ItemsSource="{Binding Posts}">
+                        ItemsSource="{Binding Posts}"
+                        SelectionMode="None">
             <CollectionView.EmptyView>
                 <Label Text="{Binding EmptyMessage}"
                        TextColor="{StaticResource LightAccent}" />
@@ -136,54 +137,54 @@
 
                         <Grid>
                             <VerticalStackLayout Spacing="8">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <Label Text="{Binding DisplayTitle}"
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="{Binding DisplayTitle}"
                                        FontSize="18"
                                        FontAttributes="Bold"
                                        TextColor="{StaticResource LightAccent}"
                                        VerticalOptions="Center" />
-                                <Button Grid.Column="1"
+                                    <Button Grid.Column="1"
                                         Text="..."
                                         Padding="0"
-                                        BackgroundColor="{StaticResource Transparent}"
+                                        BackgroundColor="Transparent"
                                         TextColor="{StaticResource LightAccent}"
                                         Clicked="OnPostMenuClicked" />
-                            </Grid>
-                            <Border Padding="10,4"
+                                </Grid>
+                                <Border Padding="10,4"
                                     HorizontalOptions="Start"
                                     BackgroundColor="{StaticResource PrimaryDark}"
                                     Stroke="{StaticResource PrimaryBlue}"
                                     StrokeThickness="1">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="10" />
-                                </Border.StrokeShape>
-                                <Label Text="{Binding Post.Category, StringFormat='Category: {0}'}"
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="10" />
+                                    </Border.StrokeShape>
+                                    <Label Text="{Binding Post.Category, StringFormat='Category: {0}'}"
                                        FontSize="12"
                                        FontAttributes="Bold"
                                        TextColor="{StaticResource LightAccent}" />
-                            </Border>
-                            <Label Text="{Binding DisplayDescription}"
+                                </Border>
+                                <Label Text="{Binding DisplayDescription}"
                                    TextColor="{StaticResource LightAccent}" />
-                            <Label Text="{Binding AuthorDisplayName, StringFormat='Posted by {0}'}"
+                                <Label Text="{Binding AuthorDisplayName, StringFormat='Posted by {0}'}"
                                    FontSize="12"
                                    TextColor="{StaticResource SecondaryBlue}" />
-                            <Label Text="{Binding Post.CreatedDate, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}"
+                                <Label Text="{Binding Post.CreatedDate, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}"
                                    FontSize="12"
                                    TextColor="{StaticResource SecondaryBlue}" />
-                            <Label Text="{Binding Post.UpdatedDate, StringFormat='Modified: {0:dd MMM yyyy HH:mm}'}"
+                                <Label Text="{Binding Post.UpdatedDate, StringFormat='Modified: {0:dd MMM yyyy HH:mm}'}"
                                    FontSize="12"
                                    TextColor="{StaticResource SecondaryBlue}" />
 
-                            <Grid ColumnDefinitions="*,*"
+                                <Grid ColumnDefinitions="*,*"
                                   ColumnSpacing="8">
-                                <Button Text="{Binding LikeButtonText}"
+                                    <Button Text="{Binding LikeButtonText}"
                                         CommandParameter="{Binding Post.PostId}"
                                         BackgroundColor="{StaticResource PrimaryDark}"
                                         BorderColor="{StaticResource SecondaryBlue}"
                                         BorderWidth="1"
                                         TextColor="{StaticResource LightAccent}"
                                         Clicked="OnLikePostClicked" />
-                                <Button Grid.Column="1"
+                                    <Button Grid.Column="1"
                                         Text="{Binding CommentCountText}"
                                         CommandParameter="{Binding Post.PostId}"
                                         BackgroundColor="{StaticResource PrimaryDark}"
@@ -191,9 +192,9 @@
                                         BorderWidth="1"
                                         TextColor="{StaticResource LightAccent}"
                                         Clicked="OnViewPostClicked" />
-                            </Grid>
+                                </Grid>
 
-                            <Button Text="View Post"
+                                <Button Text="View Post"
                                     CommandParameter="{Binding Post.PostId}"
                                     HorizontalOptions="Fill"
                                     BackgroundColor="{StaticResource PrimaryBlue}"

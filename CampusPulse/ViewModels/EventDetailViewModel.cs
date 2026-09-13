@@ -30,10 +30,10 @@ public partial class EventDetailViewModel : ObservableObject, IQueryAttributable
     private string joinButtonText = "Join Event";
 
     [ObservableProperty]
-    private Color joinButtonColor = Colors.Green;
+    private bool isCapacityLow;
 
     [ObservableProperty]
-    private Color capacityColor = Colors.Blue;
+    private bool isEventFull;
 
     [ObservableProperty]
     private bool isNotLoading = true;
@@ -47,6 +47,11 @@ public partial class EventDetailViewModel : ObservableObject, IQueryAttributable
     partial void OnIsLoadingChanged(bool value)
     {
         IsNotLoading = !value;
+    }
+
+    partial void OnRemainingCapacityChanged(int value)
+    {
+        IsCapacityLow = value <= 5;
     }
 
     public async void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -142,22 +147,19 @@ public partial class EventDetailViewModel : ObservableObject, IQueryAttributable
 
     private void UpdateJoinButtonState()
     {
+        IsEventFull = !IsUserRegistered && RemainingCapacity <= 0;
+
         if (IsUserRegistered)
         {
             JoinButtonText = "Leave Event";
-            JoinButtonColor = Colors.Red;
         }
         else if (RemainingCapacity <= 0)
         {
             JoinButtonText = "Event Full";
-            JoinButtonColor = Colors.Gray;
         }
         else
         {
             JoinButtonText = "Join Event";
-            JoinButtonColor = Colors.Green;
         }
-
-        CapacityColor = RemainingCapacity <= 5 ? Colors.Red : Colors.Green;
     }
 }

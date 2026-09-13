@@ -244,21 +244,6 @@
                             <Button Text="Delete selected event" Command="{Binding DeleteEventCommand}" BackgroundColor="{StaticResource PrimaryDark}" TextColor="{StaticResource LightAccent}" BorderColor="{StaticResource PrimaryBlue}" BorderWidth="1" CornerRadius="8" HeightRequest="44" />
                         </VerticalStackLayout>
                     </Border>
-
-                    <!-- Official Announcement Section -->
-                    <Border Background="{StaticResource PanelGradient}"
-                            Stroke="{StaticResource PrimaryBlue}"
-                            StrokeThickness="1"
-                            Padding="20"
-                            StrokeShape="RoundRectangle 12">
-                        <VerticalStackLayout Spacing="12">
-                            <Label Text="Official Announcement" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
-                            <Entry Placeholder="Announcement title" Text="{Binding AnnouncementTitle}" TextColor="{StaticResource LightAccent}" PlaceholderColor="{StaticResource SecondaryBlue}" BackgroundColor="{StaticResource PrimaryDark}" />
-                            <Editor Placeholder="Message for all students" Text="{Binding AnnouncementContent}" AutoSize="TextChanges" TextColor="{StaticResource LightAccent}" PlaceholderColor="{StaticResource SecondaryBlue}" BackgroundColor="{StaticResource PrimaryDark}" HeightRequest="90" />
-                            <Button Text="Publish official announcement" Command="{Binding PublishAnnouncementCommand}" BackgroundColor="{StaticResource PrimaryBlue}" TextColor="{StaticResource PrimaryDark}" CornerRadius="8" HeightRequest="44" />
-                        </VerticalStackLayout>
-                    </Border>
-
                 </VerticalStackLayout>
 
                 <!-- Access Denied Banner -->

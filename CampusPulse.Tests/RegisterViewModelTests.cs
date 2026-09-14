@@ -77,6 +77,28 @@ namespace CampusPulse.Tests
         }
 
         [Fact]
+        public async Task RegisterCommand_WithMismatchedPasswords_ShouldFailValidation()
+        {
+            // Arrange
+            var database = new AppDatabase();
+            var httpClient = CreateMockHttpClient(database);
+            var authService = new AuthService(httpClient);
+            var viewModel = new RegisterViewModel(authService)
+            {
+                DisplayName = "Jane Doe",
+                Email = "student@campus.ac.nz",
+                Password = "Password123!",
+                ConfirmPassword = "DifferentPassword123!"
+            };
+
+            // Act
+            await viewModel.RegisterCommand.ExecuteAsync(null);
+
+            // Assert
+            Assert.Contains("do not match", viewModel.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        }
+
+        [Fact]
         public async Task RegisterCommand_WithValidDetails_ShouldCreateUserRecord()
         {
             // Arrange
@@ -89,7 +111,8 @@ namespace CampusPulse.Tests
             {
                 DisplayName = "Jane Doe",
                 Email = email,
-                Password = "SecurePassword123!"
+                Password = "SecurePassword123!",
+                ConfirmPassword = "SecurePassword123!"
             };
 
             // Act

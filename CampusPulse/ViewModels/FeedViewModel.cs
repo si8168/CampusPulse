@@ -94,6 +94,7 @@ public class FeedViewModel : ObservableObject
 
         var posts = await postsTask;
         var categories = await categoriesTask;
+        var categoryNames = categories.ToDictionary(category => category.CategoryId, category => category.Name);
         var authorNames = await _postService.GetAuthorDisplayNamesAsync(
             posts.Select(post => post.UserId));
         var interactions = await _postService.GetInteractionSummariesAsync(
@@ -116,7 +117,15 @@ public class FeedViewModel : ObservableObject
         foreach (var post in posts)
         {
             var isOwner = currentUser?.UserId == post.UserId;
-            var authorDisplayName = authorNames.GetValueOrDefault(post.UserId, "Unknown user");
+            if (string.IsNullOrWhiteSpace(post.Category) &&
+                categoryNames.TryGetValue(post.CategoryId, out var categoryName))
+            {
+                post.Category = categoryName;
+            }
+
+            var authorDisplayName = authorNames.GetValueOrDefault(post.UserId);
+            if (string.IsNullOrWhiteSpace(authorDisplayName))
+                authorDisplayName = string.IsNullOrWhiteSpace(post.AuthorName) ? "Unknown user" : post.AuthorName;
 
             _allPosts.Add(new FeedPostItemViewModel(
                 post,

@@ -34,6 +34,25 @@ public class UsersController : ControllerBase
         return Ok(user);
     }
 
+    [HttpPost("display-names")]
+    public async Task<ActionResult<Dictionary<int, string>>> GetDisplayNames([FromBody] List<int>? userIds)
+    {
+        if (userIds is null)
+            return BadRequest("User IDs are required.");
+
+        var requestedUserIds = userIds
+            .Where(userId => userId > 0)
+            .Distinct()
+            .ToList();
+
+        var displayNames = await _db.Users
+            .AsNoTracking()
+            .Where(user => requestedUserIds.Contains(user.UserId))
+            .ToDictionaryAsync(user => user.UserId, user => user.DisplayName);
+
+        return Ok(displayNames);
+    }
+
     [HttpPost("register")]
     public async Task<ActionResult<User>> Register([FromBody] User user)
     {

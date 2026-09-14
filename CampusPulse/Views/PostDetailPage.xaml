@@ -31,6 +31,19 @@
                                FontSize="22"
                                FontAttributes="Bold"
                                TextColor="{StaticResource LightAccent}" />
+                        <Border Padding="10,4"
+                                HorizontalOptions="Start"
+                                BackgroundColor="{StaticResource PrimaryDark}"
+                                Stroke="{StaticResource PrimaryBlue}"
+                                StrokeThickness="1">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="10" />
+                            </Border.StrokeShape>
+                            <Label Text="{Binding Post.Category, StringFormat='Category: {0}'}"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource LightAccent}" />
+                        </Border>
                         <Label Text="{Binding Post.Content}"
                                TextColor="{StaticResource LightAccent}" />
                         <Label Text="{Binding AuthorDisplayName, StringFormat='Posted by {0}'}"

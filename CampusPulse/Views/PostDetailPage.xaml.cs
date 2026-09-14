@@ -85,7 +85,7 @@ public partial class PostDetailPage : ContentPage, IQueryAttributable
         if (comment is not null && comment.CanReport)
         {
             await Shell.Current.GoToAsync(
-                $"{nameof(ReportPostPage)}?commentId={comment.Comment.CommentId}");
+                $"{nameof(ReportPostPage)}?postId={comment.Comment.PostId}&commentId={comment.Comment.CommentId}");
         }
     }
 

@@ -5,8 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampusPulse.API;
 
-// Run: cd CampusPulse.API dotnet run
-
+/* 
+Run: (Copy and paste into powershell/terminal, both lines at once
+cd CampusPulse.API
+dotnet run
+*/
 public class CampusPulseDbContext : DbContext
 {
     public CampusPulseDbContext(DbContextOptions<CampusPulseDbContext> options)

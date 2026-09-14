@@ -6,10 +6,17 @@ namespace CampusPulse.Services;
 public class ModerationService
 {
     private readonly AppDatabase _appDatabase;
+    private readonly PostService? _postService;
 
     public ModerationService(AppDatabase appDatabase)
     {
         _appDatabase = appDatabase;
+    }
+
+    public ModerationService(AppDatabase appDatabase, PostService postService)
+    {
+        _appDatabase = appDatabase;
+        _postService = postService;
     }
 
     private Task<SQLiteAsyncConnection> GetDatabaseAsync() => _appDatabase.GetConnectionAsync();
@@ -99,10 +106,16 @@ public class ModerationService
             : (false, "The report could not be submitted. Please try again.");
     }
 
-    public async Task<CommentReportContext?> GetCommentReportContextAsync(int commentId, int reportedByUserId)
+    public async Task<CommentReportContext?> GetCommentReportContextAsync(
+        int commentId,
+        int reportedByUserId,
+        int postId = 0)
     {
         if (commentId <= 0 || reportedByUserId <= 0)
             return null;
+
+        if (_postService is not null && postId > 0)
+            return await GetApiCommentReportContextAsync(commentId, reportedByUserId, postId);
 
         var connection = await GetDatabaseAsync();
         var comment = await connection.FindAsync<Comment>(commentId);
@@ -128,7 +141,11 @@ public class ModerationService
             reporter.DisplayName);
     }
 
-    public async Task<(bool Success, string Message)> SubmitCommentReportAsync(int commentId, int reportedByUserId, string reason)
+    public async Task<(bool Success, string Message)> SubmitCommentReportAsync(
+        int commentId,
+        int reportedByUserId,
+        string reason,
+        int postId = 0)
     {
         var trimmedReason = (reason ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(trimmedReason))
@@ -137,7 +154,7 @@ public class ModerationService
         if (trimmedReason.Length > Report.MaximumReasonLength)
             return (false, $"The reason must be {Report.MaximumReasonLength} characters or fewer.");
 
-        var context = await GetCommentReportContextAsync(commentId, reportedByUserId);
+        var context = await GetCommentReportContextAsync(commentId, reportedByUserId, postId);
         if (context is null)
             return (false, "This comment is no longer available to report or belongs to your account.");
 
@@ -166,6 +183,33 @@ public class ModerationService
         return wasInserted
             ? (true, "Your report has been submitted for review.")
             : (false, "The report could not be submitted. Please try again.");
+    }
+
+    private async Task<CommentReportContext?> GetApiCommentReportContextAsync(
+        int commentId,
+        int reportedByUserId,
+        int postId)
+    {
+        var post = await _postService!.GetPostAsync(postId);
+        if (post is null || post.IsHidden)
+            return null;
+
+        var comments = await _postService.GetCommentsAsync(postId);
+        var commentDetails = comments.FirstOrDefault(candidate =>
+            candidate.Comment.CommentId == commentId &&
+            candidate.Comment.PostId == postId);
+
+        if (commentDetails is null || commentDetails.Comment.UserId == reportedByUserId)
+            return null;
+
+        var reporterNames = await _postService.GetAuthorDisplayNamesAsync([reportedByUserId]);
+        var reporterDisplayName = reporterNames.GetValueOrDefault(reportedByUserId, "Unknown user");
+
+        return new CommentReportContext(
+            commentDetails.Comment,
+            post,
+            commentDetails.AuthorDisplayName,
+            reporterDisplayName);
     }
 
     public async Task<int> CreateReportAsync(int reportedByUserId, string targetType, int targetId, string reason)

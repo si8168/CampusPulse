@@ -115,10 +115,7 @@ public partial class AdminModerationViewModel : ObservableObject
             var comment = await database.FindAsync<Comment>(report.TargetId);
             if (comment is null)
             {
-                await Shell.Current.DisplayAlert(
-                    "Reported content unavailable",
-                    "The reported comment no longer exists.",
-                    "OK");
+                await Shell.Current.DisplayAlert("Reported content unavailable", "The reported comment no longer exists.", "OK");
                 return;
             }
 
@@ -127,19 +124,13 @@ public partial class AdminModerationViewModel : ObservableObject
         }
         else if (report.TargetType != Report.PostTargetType)
         {
-            await Shell.Current.DisplayAlert(
-                "Reported content unavailable",
-                "This report does not point to a post or comment.",
-                "OK");
+            await Shell.Current.DisplayAlert("Reported content unavailable", "This report does not point to a post or comment.", "OK");
             return;
         }
 
         if (await database.FindAsync<Post>(postId) is null)
         {
-            await Shell.Current.DisplayAlert(
-                "Reported content unavailable",
-                "The post containing the reported content no longer exists.",
-                "OK");
+            await Shell.Current.DisplayAlert("Reported content unavailable", "The post containing the reported content no longer exists.", "OK");
             return;
         }
 
@@ -150,42 +141,48 @@ public partial class AdminModerationViewModel : ObservableObject
         await Shell.Current.GoToAsync(route);
     }
 
-    [RelayCommand] private async Task ResolveReportAsync()
+    [RelayCommand]
+    private async Task ResolveReportAsync()
     {
         if (!CanManage() || SelectedReport is null) return;
         await _moderationService.ResolveReportAsync(SelectedReport.ReportId);
         await LoadAsync();
     }
 
-    [RelayCommand] private async Task DismissReportAsync()
+    [RelayCommand]
+    private async Task DismissReportAsync()
     {
         if (!CanManage() || SelectedReport is null) return;
         await _moderationService.DismissReportAsync(SelectedReport.ReportId);
         await LoadAsync();
     }
 
-    [RelayCommand] private async Task RemoveReportedContentAsync()
+    [RelayCommand]
+    private async Task RemoveReportedContentAsync()
     {
         if (!CanManage() || SelectedReport is null) return;
         if (await _moderationService.HideContentAsync(SelectedReport.TargetType, SelectedReport.TargetId))
             await LoadAsync();
     }
 
-    [RelayCommand] private async Task RemovePostAsync()
+    [RelayCommand]
+    private async Task RemovePostAsync()
     {
         if (!CanManage() || SelectedPost is null) return;
         await _moderationService.HideContentAsync("Post", SelectedPost.PostId);
         await LoadAsync();
     }
 
-    [RelayCommand] private async Task RemoveCommentAsync()
+    [RelayCommand]
+    private async Task RemoveCommentAsync()
     {
         if (!CanManage() || SelectedComment is null) return;
         await _moderationService.HideContentAsync("Comment", SelectedComment.CommentId);
         await LoadAsync();
     }
 
-    [RelayCommand] private async Task DeactivateUserAsync()
+    [RelayCommand]
+    private async Task DeactivateUserAsync()
     {
         if (!CanManage() || SelectedUser is null || SelectedUser.UserId == _authService.CurrentUser?.UserId) return;
         var database = await _appDatabase.GetConnectionAsync();
@@ -194,7 +191,8 @@ public partial class AdminModerationViewModel : ObservableObject
         await LoadAsync();
     }
 
-    [RelayCommand] private async Task ToggleRestrictionAsync()
+    [RelayCommand]
+    private async Task ToggleRestrictionAsync()
     {
         if (!CanManage() || SelectedUser is null || SelectedUser.UserId == _authService.CurrentUser?.UserId) return;
         var database = await _appDatabase.GetConnectionAsync();
@@ -203,7 +201,8 @@ public partial class AdminModerationViewModel : ObservableObject
         await LoadAsync();
     }
 
-    [RelayCommand] private async Task AddCategoryAsync()
+    [RelayCommand]
+    private async Task AddCategoryAsync()
     {
         if (!CanManage() || string.IsNullOrWhiteSpace(NewCategoryName)) return;
         var database = await _appDatabase.GetConnectionAsync();
@@ -214,7 +213,8 @@ public partial class AdminModerationViewModel : ObservableObject
         await LoadAsync();
     }
 
-    [RelayCommand] private async Task DeleteCategoryAsync()
+    [RelayCommand]
+    private async Task DeleteCategoryAsync()
     {
         if (!CanManage() || SelectedCategory is null) return;
         var database = await _appDatabase.GetConnectionAsync();
@@ -227,40 +227,30 @@ public partial class AdminModerationViewModel : ObservableObject
         await LoadAsync();
     }
 
-    [RelayCommand] private async Task AddEventAsync()
+    [RelayCommand]
+    private async Task AddEventAsync()
     {
         if (!CanManage() || string.IsNullOrWhiteSpace(NewEventTitle)) return;
         var database = await _appDatabase.GetConnectionAsync();
         await database.InsertAsync(new Event
         {
-            Title = NewEventTitle.Trim(), Location = NewEventLocation.Trim(), Description = NewEventDescription.Trim(),
-            EventDate = DateTime.UtcNow, CreatedDate = DateTime.UtcNow, CreatedByUserId = _authService.CurrentUser!.UserId
+            Title = NewEventTitle.Trim(),
+            Location = NewEventLocation.Trim(),
+            Description = NewEventDescription.Trim(),
+            EventDate = DateTime.UtcNow.AddDays(7),
+            CreatedDate = DateTime.UtcNow,
+            CreatedByUserId = _authService.CurrentUser!.UserId
         });
         NewEventTitle = NewEventLocation = NewEventDescription = string.Empty;
         await LoadAsync();
     }
 
-    [RelayCommand] private async Task DeleteEventAsync()
+    [RelayCommand]
+    private async Task DeleteEventAsync()
     {
         if (!CanManage() || SelectedEvent is null) return;
         var database = await _appDatabase.GetConnectionAsync();
         await database.DeleteAsync(SelectedEvent);
-        await LoadAsync();
-    }
-
-    [RelayCommand] private async Task PublishAnnouncementAsync()
-    {
-        if (!CanManage() || string.IsNullOrWhiteSpace(AnnouncementTitle) || string.IsNullOrWhiteSpace(AnnouncementContent)) return;
-        var database = await _appDatabase.GetConnectionAsync();
-        var category = await database.Table<Category>().FirstOrDefaultAsync(item => item.Name == "Campus Announcements");
-        if (category is null)
-        {
-            category = new Category { Name = "Campus Announcements" };
-            await database.InsertAsync(category);
-        }
-        var now = DateTime.UtcNow;
-        await database.InsertAsync(new Post { UserId = _authService.CurrentUser!.UserId, CategoryId = category.CategoryId, Title = AnnouncementTitle.Trim(), Content = AnnouncementContent.Trim(), CreatedDate = now, UpdatedDate = now });
-        AnnouncementTitle = AnnouncementContent = string.Empty;
         await LoadAsync();
     }
 
@@ -271,10 +261,7 @@ public partial class AdminModerationViewModel : ObservableObject
         var filteredReports = SelectedReportStatus == "All"
             ? _allReports
             : _allReports.Where(report =>
-                string.Equals(
-                    report.Status,
-                    SelectedReportStatus,
-                    StringComparison.OrdinalIgnoreCase));
+                string.Equals(report.Status, SelectedReportStatus, StringComparison.OrdinalIgnoreCase));
 
         Reports.Clear();
         foreach (var report in filteredReports)

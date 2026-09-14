@@ -1,6 +1,6 @@
-﻿using System.Security.Cryptography;
-using System.Text;
 using CampusPulse.API.Models;
+using CampusPulse.Shared.Contracts;
+using CampusPulse.Shared.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,19 +19,22 @@ public class UsersController : ControllerBase
 
     // GET: api/users
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<User>>> GetUsers()
+    public async Task<ActionResult<IEnumerable<UserResponse>>> GetUsers()
     {
-        return await _db.Users
-            .OrderBy(u => u.DisplayName)
+        var users = await _db.Users
+            .AsNoTracking()
+            .OrderBy(user => user.DisplayName)
+            .Select(user => ToResponse(user))
             .ToListAsync();
+
+        return Ok(users);
     }
 
-    [HttpGet("{id}")]
-    public async Task<ActionResult<User>> GetUser(int id)
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<UserResponse>> GetUser(int id)
     {
-        var user = await _db.Users.FindAsync(id);
-        if (user == null) return NotFound();
-        return Ok(user);
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(item => item.UserId == id);
+        return user is null ? NotFound() : Ok(ToResponse(user));
     }
 
     [HttpPost("display-names")]
@@ -54,61 +57,121 @@ public class UsersController : ControllerBase
     }
 
     [HttpPost("register")]
-    public async Task<ActionResult<User>> Register([FromBody] User user)
+    public async Task<ActionResult<UserResponse>> Register([FromBody] RegisterRequest request)
     {
-        var existing = await _db.Users.FirstOrDefaultAsync(u => u.Email == user.Email.ToLower());
-        if (existing != null) return BadRequest("Email is already registered.");
+        var displayName = request.DisplayName.Trim();
+        var email = request.Email.Trim().ToLowerInvariant();
 
-        // Hash the password before saving so it can be verified during login
-        user.PasswordHash = HashPassword(user.PasswordHash);
-        user.CreatedDate = DateTime.UtcNow;
+        if (string.IsNullOrWhiteSpace(displayName) ||
+            string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(request.Password))
+        {
+            return BadRequest("Display name, email, and password are required.");
+        }
+
+        if (request.Password.Length < 6)
+            return BadRequest("Password must be at least 6 characters long.");
+
+        if (await _db.Users.AnyAsync(user => user.Email.ToLower() == email))
+            return BadRequest("Email is already registered.");
+
+        var user = new User
+        {
+            DisplayName = displayName,
+            Email = email,
+            PasswordHash = PasswordHasher.HashPassword(request.Password),
+            Role = "Student",
+            IsActive = true,
+            IsRestricted = false,
+            CreatedDate = DateTime.UtcNow
+        };
 
         _db.Users.Add(user);
-        await _db.SaveChangesAsync();
-        return Ok(user);
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return BadRequest("Email is already registered.");
+        }
+
+        return CreatedAtAction(nameof(GetUser), new { id = user.UserId }, ToResponse(user));
     }
 
     [HttpPost("login")]
-    public async Task<ActionResult<User>> Login([FromBody] LoginDto loginDto)
+    public async Task<ActionResult<UserResponse>> Login([FromBody] LoginRequest request)
     {
-        if (string.IsNullOrWhiteSpace(loginDto?.Email) || string.IsNullOrWhiteSpace(loginDto?.Password))
+        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
             return BadRequest("Email and password are required.");
 
-        var user = await _db.Users
-            .FirstOrDefaultAsync(u => u.Email.ToLower() == loginDto.Email.ToLower());
+        var email = request.Email.Trim().ToLowerInvariant();
+        var user = await _db.Users.FirstOrDefaultAsync(item => item.Email.ToLower() == email);
 
-        if (user == null)
+        if (user is null || !PasswordHasher.VerifyPassword(request.Password, user.PasswordHash))
             return Unauthorized("Invalid email or password.");
 
-        bool isPasswordValid = VerifyPassword(loginDto.Password, user.PasswordHash);
-        if (!isPasswordValid)
-            return Unauthorized("Invalid email or password.");
+        if (!user.IsActive)
+            return Unauthorized("This account has been deactivated.");
 
-        return Ok(user);
+        if (PasswordHasher.NeedsRehash(user.PasswordHash))
+        {
+            user.PasswordHash = PasswordHasher.HashPassword(request.Password);
+            await _db.SaveChangesAsync();
+        }
+
+        return Ok(ToResponse(user));
     }
 
-    private static bool VerifyPassword(string providedPassword, string storedHash)
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<UserResponse>> UpdateModerationStatus(
+        int id,
+        [FromBody] UpdateUserModerationRequest request)
     {
-        if (string.IsNullOrEmpty(providedPassword) || string.IsNullOrEmpty(storedHash))
-            return false;
+        var user = await _db.Users.FindAsync(id);
+        if (user is null)
+            return NotFound();
 
-        if (providedPassword == storedHash)
-            return true;
+        user.IsActive = request.IsActive;
+        user.IsRestricted = request.IsRestricted;
+        await _db.SaveChangesAsync();
 
-        var hashedProvided = HashPassword(providedPassword);
-        return hashedProvided == storedHash;
+        return Ok(ToResponse(user));
     }
 
-    private static string HashPassword(string password)
+    [HttpPut("{id:int}/password")]
+    public async Task<IActionResult> ChangePassword(int id, [FromBody] ChangePasswordRequest request)
     {
-        using var sha256 = SHA256.Create();
-        var bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(password));
-        return Convert.ToBase64String(bytes);
-    }
-}
+        if (string.IsNullOrWhiteSpace(request.CurrentPassword) ||
+            string.IsNullOrWhiteSpace(request.NewPassword))
+        {
+            return BadRequest("Current and new passwords are required.");
+        }
 
-public class LoginDto
-{
-    public string Email { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
+        if (request.NewPassword.Length < 6)
+            return BadRequest("New password must be at least 6 characters long.");
+
+        var user = await _db.Users.FindAsync(id);
+        if (user is null)
+            return NotFound();
+
+        if (!PasswordHasher.VerifyPassword(request.CurrentPassword, user.PasswordHash))
+            return Unauthorized("Current password is incorrect.");
+
+        user.PasswordHash = PasswordHasher.HashPassword(request.NewPassword);
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    private static UserResponse ToResponse(User user) => new()
+    {
+        UserId = user.UserId,
+        DisplayName = user.DisplayName,
+        Email = user.Email,
+        Role = user.Role,
+        IsActive = user.IsActive,
+        IsRestricted = user.IsRestricted,
+        CreatedDate = user.CreatedDate
+    };
 }

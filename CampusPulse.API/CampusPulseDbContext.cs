@@ -35,6 +35,10 @@ public class CampusPulseDbContext : DbContext
             .HasIndex(ui => new { ui.UserId, ui.CategoryId })
             .IsUnique();
 
+        modelBuilder.Entity<User>()
+            .HasIndex(user => user.Email)
+            .IsUnique();
+
         // Seed default users so login works immediately[cite: 10]
         modelBuilder.Entity<User>().HasData(
             new User
@@ -42,7 +46,7 @@ public class CampusPulseDbContext : DbContext
                 UserId = 1,
                 DisplayName = "Admin",
                 Email = "admin@campus.ac.nz",
-                PasswordHash = HashPassword("Admin123!"),
+                PasswordHash = HashLegacyPassword("Admin123!"),
                 Role = "Admin",
                 IsActive = true,
                 IsRestricted = false,
@@ -53,7 +57,7 @@ public class CampusPulseDbContext : DbContext
                 UserId = 2,
                 DisplayName = "Student",
                 Email = "student@campus.ac.nz",
-                PasswordHash = HashPassword("Student123!"),
+                PasswordHash = HashLegacyPassword("Student123!"),
                 Role = "Student",
                 IsActive = true,
                 IsRestricted = false,
@@ -64,7 +68,7 @@ public class CampusPulseDbContext : DbContext
                 UserId = 3,
                 DisplayName = "Student2",
                 Email = "student2@campus.ac.nz",
-                PasswordHash = HashPassword("Student123!"),
+                PasswordHash = HashLegacyPassword("Student123!"),
                 Role = "Student",
                 IsActive = true,
                 IsRestricted = false,
@@ -163,7 +167,7 @@ public class CampusPulseDbContext : DbContext
         );
     }
 
-    private static string HashPassword(string password)
+    private static string HashLegacyPassword(string password)
     {
         using var sha256 = SHA256.Create();
         var bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(password));

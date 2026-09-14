@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Net.Http.Json;
 using CampusPulse.Models;
 using CampusPulse.Services;
+using CampusPulse.Shared.Contracts;
 using CampusPulse.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,6 +17,7 @@ public partial class AdminModerationViewModel : ObservableObject
     private readonly AuthService _authService;
     private readonly List<Report> _allReports = [];
     private readonly List<User> _allUsers = [];
+    private readonly SemaphoreSlim _loadSemaphore = new(1, 1);
 
     public IReadOnlyList<string> ReportStatusFilters { get; } =
         ["All", Report.PendingStatus, "Resolved", "Dismissed"];
@@ -66,15 +68,17 @@ public partial class AdminModerationViewModel : ObservableObject
         OnPropertyChanged(nameof(IsAccessDenied));
         if (!HasAccess) return;
 
-        var selectedReportId = SelectedReport?.ReportId;
-        var selectedUserId = SelectedUser?.UserId;
+        await _loadSemaphore.WaitAsync();
 
         try
         {
             IsLoading = true;
+            var selectedReportId = SelectedReport?.ReportId;
+            var selectedUserId = SelectedUser?.UserId;
 
+            var reports = await _moderationService.GetReportsAsync();
             _allReports.Clear();
-            _allReports.AddRange(await _moderationService.GetReportsAsync());
+            _allReports.AddRange(reports);
             ApplyReportFilter();
             SelectedReport = Reports.FirstOrDefault(report => report.ReportId == selectedReportId);
 
@@ -84,9 +88,14 @@ public partial class AdminModerationViewModel : ObservableObject
             var apiComments = await _httpClient.GetFromJsonAsync<List<Comment>>("api/comments") ?? [];
             await ReplaceAsync(Comments, apiComments.OrderByDescending(comment => comment.CreatedDate));
 
-            _allUsers.Clear();
             var apiUsers = await _httpClient.GetFromJsonAsync<List<User>>("api/users") ?? [];
-            _allUsers.AddRange(apiUsers.OrderBy(user => user.DisplayName));
+            var uniqueUsers = apiUsers
+                .GroupBy(user => user.UserId)
+                .Select(group => group.First())
+                .OrderBy(user => user.DisplayName)
+                .ToList();
+            _allUsers.Clear();
+            _allUsers.AddRange(uniqueUsers);
             ApplyUserFilter();
             SelectedUser = Users.FirstOrDefault(user => user.UserId == selectedUserId);
 
@@ -100,7 +109,11 @@ public partial class AdminModerationViewModel : ObservableObject
         {
             await Shell.Current.DisplayAlert("Admin moderation", $"Unable to load administration data: {exception.Message}", "OK");
         }
-        finally { IsLoading = false; }
+        finally
+        {
+            IsLoading = false;
+            _loadSemaphore.Release();
+        }
     }
 
     partial void OnSelectedReportStatusChanged(string value)
@@ -201,7 +214,7 @@ public partial class AdminModerationViewModel : ObservableObject
     {
         if (!CanManage() || SelectedUser is null || SelectedUser.UserId == _authService.CurrentUser?.UserId) return;
         SelectedUser.IsActive = false;
-        await _httpClient.PutAsJsonAsync($"api/users/{SelectedUser.UserId}", SelectedUser);
+        await UpdateUserModerationStatusAsync(SelectedUser);
         await LoadAsync();
     }
 
@@ -210,7 +223,7 @@ public partial class AdminModerationViewModel : ObservableObject
     {
         if (!CanManage() || SelectedUser is null || SelectedUser.UserId == _authService.CurrentUser?.UserId) return;
         SelectedUser.IsRestricted = !SelectedUser.IsRestricted;
-        await _httpClient.PutAsJsonAsync($"api/users/{SelectedUser.UserId}", SelectedUser);
+        await UpdateUserModerationStatusAsync(SelectedUser);
         await LoadAsync();
     }
 
@@ -268,6 +281,18 @@ public partial class AdminModerationViewModel : ObservableObject
     }
 
     private bool CanManage() => HasAccess && _authService.IsAdmin;
+
+    private async Task UpdateUserModerationStatusAsync(User user)
+    {
+        var request = new UpdateUserModerationRequest
+        {
+            IsActive = user.IsActive,
+            IsRestricted = user.IsRestricted
+        };
+
+        var response = await _httpClient.PutAsJsonAsync($"api/users/{user.UserId}", request);
+        response.EnsureSuccessStatusCode();
+    }
 
     private void ApplyReportFilter()
     {

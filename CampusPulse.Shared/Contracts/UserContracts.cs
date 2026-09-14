@@ -1,0 +1,37 @@
+namespace CampusPulse.Shared.Contracts;
+
+public sealed class RegisterRequest
+{
+    public string DisplayName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+}
+
+public sealed class LoginRequest
+{
+    public string Email { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+}
+
+public sealed class ChangePasswordRequest
+{
+    public string CurrentPassword { get; set; } = string.Empty;
+    public string NewPassword { get; set; } = string.Empty;
+}
+
+public sealed class UpdateUserModerationRequest
+{
+    public bool IsActive { get; set; }
+    public bool IsRestricted { get; set; }
+}
+
+public sealed class UserResponse
+{
+    public int UserId { get; set; }
+    public string DisplayName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
+    public bool IsRestricted { get; set; }
+    public DateTime CreatedDate { get; set; }
+}

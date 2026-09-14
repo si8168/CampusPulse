@@ -24,6 +24,7 @@
 		<ProjectReference Include="..\CampusPulse\CampusPulse.csproj">
 			<GlobalPropertiesToRemove>EnableMauiAssetProcessing</GlobalPropertiesToRemove>
 		</ProjectReference>
+		<ProjectReference Include="..\CampusPulse.API\CampusPulse.API.csproj" />
 	</ItemGroup>
 
 </Project>

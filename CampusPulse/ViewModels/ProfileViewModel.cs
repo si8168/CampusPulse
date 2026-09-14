@@ -1,4 +1,3 @@
-using CampusPulse.Helpers;
 using CampusPulse.Models;
 using CampusPulse.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -134,40 +133,37 @@ public partial class ProfileViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private Task ChangePasswordAsync()
+    private async Task ChangePasswordAsync()
     {
         if (string.IsNullOrWhiteSpace(CurrentPassword) || string.IsNullOrWhiteSpace(NewPassword))
         {
             PasswordStatusMessage = "Please fill in all password fields.";
-            return Task.CompletedTask;
+            return;
         }
 
         if (NewPassword.Length < 6)
         {
             PasswordStatusMessage = "New password must be at least 6 characters.";
-            return Task.CompletedTask;
+            return;
         }
 
         if (NewPassword != ConfirmPassword)
         {
             PasswordStatusMessage = "New passwords do not match.";
-            return Task.CompletedTask;
+            return;
         }
 
-        var user = _authService.CurrentUser;
-        if (user is null || !PasswordHasher.VerifyPassword(CurrentPassword, user.PasswordHash))
-        {
-            PasswordStatusMessage = "Current password is incorrect.";
-            return Task.CompletedTask;
-        }
+        IsBusy = true;
+        var (success, message) = await _authService.ChangePasswordAsync(CurrentPassword, NewPassword);
+        IsBusy = false;
 
-        user.PasswordHash = PasswordHasher.HashPassword(NewPassword);
+        PasswordStatusMessage = message;
+        if (!success)
+            return;
+
         CurrentPassword = string.Empty;
         NewPassword = string.Empty;
         ConfirmPassword = string.Empty;
-        PasswordStatusMessage = "Password changed successfully!";
-
-        return Task.CompletedTask;
     }
 
     [RelayCommand]

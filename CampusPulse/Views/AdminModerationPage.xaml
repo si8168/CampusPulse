@@ -5,7 +5,7 @@
              Title="Admin moderation"
              Background="{StaticResource DarkBackgroundGradient}">
 
-    <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsLoading}">
+    <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsLoading, Mode=OneWay}">
         <ScrollView Padding="20">
             <VerticalStackLayout Spacing="20"
                                  MaximumWidthRequest="750"

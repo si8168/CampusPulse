@@ -224,7 +224,10 @@ public partial class PostDetailViewModel : ObservableObject
             var comments = await _postService.GetCommentsAsync(post.PostId);
 
             Post = post;
-            AuthorDisplayName = authorNames.GetValueOrDefault(post.UserId, "Unknown user");
+            var authorDisplayName = authorNames.GetValueOrDefault(post.UserId);
+            AuthorDisplayName = string.IsNullOrWhiteSpace(authorDisplayName)
+                ? string.IsNullOrWhiteSpace(post.AuthorName) ? "Unknown user" : post.AuthorName
+                : authorDisplayName;
             UpdateInteractions(interactionLookup.GetValueOrDefault(post.PostId) ??
                                new PostInteractionSummary(post.PostId, 0, comments.Count, false));
 

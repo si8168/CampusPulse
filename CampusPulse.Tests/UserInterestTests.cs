@@ -63,8 +63,8 @@ public class UserInterestTests
                 {
                     var dummyPosts = new List<Post>
                     {
-                        new Post { PostId = 101, Title = "General Post", Content = "Test", CategoryId = 1, Category = "General", IsHidden = false, IsFlagged = false },
-                        new Post { PostId = 102, Title = "Academic Post", Content = "Test", CategoryId = 2, Category = "Academic", IsHidden = false, IsFlagged = false }
+                        new Post { PostId = 101, UserId = 101, Title = "General Post", Content = "Test", CategoryId = 1, AuthorName = "General Author", IsHidden = false, IsFlagged = false },
+                        new Post { PostId = 102, UserId = 102, Title = "Academic Post", Content = "Test", CategoryId = 2, AuthorName = "Academic Author", IsHidden = false, IsFlagged = false }
                     };
 
                     return new HttpResponseMessage(HttpStatusCode.OK)
@@ -214,6 +214,10 @@ public class UserInterestTests
             Assert.NotEmpty(viewModel.Posts);
             Assert.All(viewModel.Posts, item =>
                 Assert.Equal(general.CategoryId, item.Post.CategoryId));
+            Assert.All(viewModel.Posts, item =>
+                Assert.Equal(general.Name, item.Post.Category));
+            Assert.All(viewModel.Posts, item =>
+                Assert.NotEqual("Unknown user", item.AuthorDisplayName));
             Assert.True(viewModel.Categories.Single(item =>
                 item.CategoryId == general.CategoryId).IsFollowed);
             Assert.Equal("Categories (1) ▼", viewModel.CategoryMenuButtonText);

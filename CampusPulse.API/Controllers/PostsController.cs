@@ -24,37 +24,72 @@ public class PostsController : ControllerBase
             query = query.Where(p => !p.IsFlagged);
         }
 
-        return await query.OrderByDescending(p => p.CreatedDate).ToListAsync();
+        var posts = await query
+            .AsNoTracking()
+            .OrderByDescending(p => p.CreatedDate)
+            .ToListAsync();
+
+        await PopulateDisplayFieldsAsync(posts);
+        return posts;
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<Post>> GetPost(int id)
     {
-        var post = await _db.Posts.FindAsync(id);
+        var post = await _db.Posts.AsNoTracking().FirstOrDefaultAsync(p => p.PostId == id);
         if (post == null) return NotFound();
+
+        await PopulateDisplayFieldsAsync([post]);
         return Ok(post);
     }
 
     [HttpGet("user/{userId}")]
     public async Task<ActionResult<List<Post>>> GetPostsByUser(int userId)
     {
-        return await _db.Posts
+        var posts = await _db.Posts
+            .AsNoTracking()
             .Where(p => p.UserId == userId && !p.IsHidden)
             .OrderByDescending(p => p.CreatedDate)
             .ToListAsync();
+
+        await PopulateDisplayFieldsAsync(posts);
+        return posts;
     }
 
     [HttpGet("{id}/owned")]
     public async Task<ActionResult<Post>> GetOwnedPost(int id, [FromQuery] int userId)
     {
-        var post = await _db.Posts.FirstOrDefaultAsync(p => p.PostId == id && p.UserId == userId);
+        var post = await _db.Posts
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.PostId == id && p.UserId == userId);
         if (post == null) return NotFound();
+
+        await PopulateDisplayFieldsAsync([post]);
         return Ok(post);
     }
 
     [HttpPost]
     public async Task<ActionResult<Post>> CreatePost([FromBody] Post post)
     {
+        var authorUserId = post.UserId > 0 ? post.UserId : post.AuthorId;
+        var author = await _db.Users.FindAsync(authorUserId);
+        if (author == null)
+            return BadRequest("A valid post author is required.");
+
+        Category? category = null;
+        if (post.CategoryId > 0)
+            category = await _db.Categories.FindAsync(post.CategoryId);
+        else if (!string.IsNullOrWhiteSpace(post.Category))
+            category = await _db.Categories.FirstOrDefaultAsync(candidate => candidate.Name == post.Category);
+
+        if (category == null)
+            return BadRequest("A valid post category is required.");
+
+        post.UserId = author.UserId;
+        post.AuthorId = author.UserId;
+        post.AuthorName = author.DisplayName;
+        post.CategoryId = category.CategoryId;
+        post.Category = category.Name;
         post.CreatedDate = DateTime.UtcNow;
         post.UpdatedDate = DateTime.UtcNow;
         _db.Posts.Add(post);
@@ -196,5 +231,45 @@ public class PostsController : ControllerBase
         var commentCount = await _db.Comments.CountAsync(c => c.UserId == userId);
         var likeCount = await _db.Reactions.CountAsync(r => r.UserId == userId && r.ReactionType == "Like");
         return Ok(new { CommentCount = commentCount, LikeCount = likeCount });
+    }
+
+    private async Task PopulateDisplayFieldsAsync(IReadOnlyCollection<Post> posts)
+    {
+        if (posts.Count == 0)
+            return;
+
+        var categoryIds = posts
+            .Select(post => post.CategoryId)
+            .Where(categoryId => categoryId > 0)
+            .Distinct()
+            .ToList();
+        var userIds = posts
+            .Select(post => post.UserId > 0 ? post.UserId : post.AuthorId)
+            .Where(userId => userId > 0)
+            .Distinct()
+            .ToList();
+
+        var categoryNames = await _db.Categories
+            .AsNoTracking()
+            .Where(category => categoryIds.Contains(category.CategoryId))
+            .ToDictionaryAsync(category => category.CategoryId, category => category.Name);
+        var authorNames = await _db.Users
+            .AsNoTracking()
+            .Where(user => userIds.Contains(user.UserId))
+            .ToDictionaryAsync(user => user.UserId, user => user.DisplayName);
+
+        foreach (var post in posts)
+        {
+            if (categoryNames.TryGetValue(post.CategoryId, out var categoryName))
+                post.Category = categoryName;
+
+            var authorUserId = post.UserId > 0 ? post.UserId : post.AuthorId;
+            if (authorNames.TryGetValue(authorUserId, out var authorName))
+            {
+                post.UserId = authorUserId;
+                post.AuthorId = authorUserId;
+                post.AuthorName = authorName;
+            }
+        }
     }
 }

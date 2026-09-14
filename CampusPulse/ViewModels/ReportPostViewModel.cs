@@ -10,6 +10,7 @@ public partial class ReportPostViewModel : ObservableObject
     private readonly ModerationService _moderationService;
     private readonly AuthService _authService;
     private int _targetId;
+    private int _commentPostId;
     private string _targetType = Report.PostTargetType;
     private string _pageTitle = "Report Post";
     private string _heading = "Report post";
@@ -160,6 +161,12 @@ public partial class ReportPostViewModel : ObservableObject
     {
         if (TryGetPositiveId(query, "commentId", out var commentId))
         {
+            if (!TryGetPositiveId(query, "postId", out _commentPostId))
+            {
+                _ = RejectNavigationAsync("The post containing that comment could not be found.");
+                return;
+            }
+
             TargetType = Report.CommentTargetType;
             TargetId = commentId;
             SetCommentPresentation();
@@ -198,7 +205,8 @@ public partial class ReportPostViewModel : ObservableObject
             {
                 var context = await _moderationService.GetCommentReportContextAsync(
                     TargetId,
-                    currentUserId);
+                    currentUserId,
+                    _commentPostId);
 
                 if (context is null)
                 {
@@ -274,7 +282,8 @@ public partial class ReportPostViewModel : ObservableObject
                 ? await _moderationService.SubmitCommentReportAsync(
                     TargetId,
                     currentUserId,
-                    reason)
+                    reason,
+                    _commentPostId)
                 : await _moderationService.SubmitPostReportAsync(
                     TargetId,
                     currentUserId,

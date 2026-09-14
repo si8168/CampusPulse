@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Net.Http.Json;
 using CampusPulse.Models;
 using CampusPulse.Services;
 using CampusPulse.Views;
@@ -7,11 +8,11 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CampusPulse.ViewModels;
 
-/// <summary>Admin-only operations for reports, community content, and campus publishing.</summary>
+/// <summary>Admin-only operations for reports, community content, and campus publishing via API.</summary>
 public partial class AdminModerationViewModel : ObservableObject
 {
-    private readonly AppDatabase _appDatabase;
     private readonly ModerationService _moderationService;
+    private readonly HttpClient _httpClient;
     private readonly AuthService _authService;
     private readonly List<Report> _allReports = [];
     private readonly List<User> _allUsers = [];
@@ -49,10 +50,13 @@ public partial class AdminModerationViewModel : ObservableObject
         ? "No reports found."
         : $"No {SelectedReportStatus.ToLowerInvariant()} reports found.";
 
-    public AdminModerationViewModel(AppDatabase appDatabase, ModerationService moderationService, AuthService authService)
+    public AdminModerationViewModel(
+        ModerationService moderationService,
+        HttpClient httpClient,
+        AuthService authService)
     {
-        _appDatabase = appDatabase;
         _moderationService = moderationService;
+        _httpClient = httpClient;
         _authService = authService;
     }
 
@@ -68,19 +72,29 @@ public partial class AdminModerationViewModel : ObservableObject
         try
         {
             IsLoading = true;
-            var database = await _appDatabase.GetConnectionAsync();
+
             _allReports.Clear();
             _allReports.AddRange(await _moderationService.GetReportsAsync());
             ApplyReportFilter();
             SelectedReport = Reports.FirstOrDefault(report => report.ReportId == selectedReportId);
-            await ReplaceAsync(Posts, await database.Table<Post>().OrderByDescending(post => post.CreatedDate).ToListAsync());
-            await ReplaceAsync(Comments, await database.Table<Comment>().OrderByDescending(comment => comment.CreatedDate).ToListAsync());
+
+            var apiPosts = await _httpClient.GetFromJsonAsync<List<Post>>("api/posts") ?? [];
+            await ReplaceAsync(Posts, apiPosts.OrderByDescending(post => post.CreatedDate));
+
+            var apiComments = await _httpClient.GetFromJsonAsync<List<Comment>>("api/comments") ?? [];
+            await ReplaceAsync(Comments, apiComments.OrderByDescending(comment => comment.CreatedDate));
+
             _allUsers.Clear();
-            _allUsers.AddRange(await database.Table<User>().OrderBy(user => user.DisplayName).ToListAsync());
+            var apiUsers = await _httpClient.GetFromJsonAsync<List<User>>("api/users") ?? [];
+            _allUsers.AddRange(apiUsers.OrderBy(user => user.DisplayName));
             ApplyUserFilter();
             SelectedUser = Users.FirstOrDefault(user => user.UserId == selectedUserId);
-            await ReplaceAsync(Categories, await database.Table<Category>().OrderBy(category => category.Name).ToListAsync());
-            await ReplaceAsync(Events, await database.Table<Event>().OrderBy(eventItem => eventItem.EventDate).ToListAsync());
+
+            var apiCategories = await _httpClient.GetFromJsonAsync<List<Category>>("api/categories") ?? [];
+            await ReplaceAsync(Categories, apiCategories.OrderBy(category => category.Name));
+
+            var apiEvents = await _httpClient.GetFromJsonAsync<List<Event>>("api/events") ?? [];
+            await ReplaceAsync(Events, apiEvents.OrderBy(eventItem => eventItem.EventDate));
         }
         catch (Exception exception)
         {
@@ -106,13 +120,13 @@ public partial class AdminModerationViewModel : ObservableObject
             return;
 
         SelectedReport = report;
-        var database = await _appDatabase.GetConnectionAsync();
         var postId = report.TargetId;
         int? commentId = null;
 
         if (report.TargetType == Report.CommentTargetType)
         {
-            var comment = await database.FindAsync<Comment>(report.TargetId);
+            var apiComments = await _httpClient.GetFromJsonAsync<List<Comment>>("api/comments") ?? [];
+            var comment = apiComments.FirstOrDefault(c => c.CommentId == report.TargetId);
             if (comment is null)
             {
                 await Shell.Current.DisplayAlert("Reported content unavailable", "The reported comment no longer exists.", "OK");
@@ -128,7 +142,8 @@ public partial class AdminModerationViewModel : ObservableObject
             return;
         }
 
-        if (await database.FindAsync<Post>(postId) is null)
+        var apiPosts = await _httpClient.GetFromJsonAsync<List<Post>>("api/posts") ?? [];
+        if (!apiPosts.Any(p => p.PostId == postId))
         {
             await Shell.Current.DisplayAlert("Reported content unavailable", "The post containing the reported content no longer exists.", "OK");
             return;
@@ -185,9 +200,8 @@ public partial class AdminModerationViewModel : ObservableObject
     private async Task DeactivateUserAsync()
     {
         if (!CanManage() || SelectedUser is null || SelectedUser.UserId == _authService.CurrentUser?.UserId) return;
-        var database = await _appDatabase.GetConnectionAsync();
         SelectedUser.IsActive = false;
-        await database.UpdateAsync(SelectedUser);
+        await _httpClient.PutAsJsonAsync($"api/users/{SelectedUser.UserId}", SelectedUser);
         await LoadAsync();
     }
 
@@ -195,9 +209,8 @@ public partial class AdminModerationViewModel : ObservableObject
     private async Task ToggleRestrictionAsync()
     {
         if (!CanManage() || SelectedUser is null || SelectedUser.UserId == _authService.CurrentUser?.UserId) return;
-        var database = await _appDatabase.GetConnectionAsync();
         SelectedUser.IsRestricted = !SelectedUser.IsRestricted;
-        await database.UpdateAsync(SelectedUser);
+        await _httpClient.PutAsJsonAsync($"api/users/{SelectedUser.UserId}", SelectedUser);
         await LoadAsync();
     }
 
@@ -205,10 +218,11 @@ public partial class AdminModerationViewModel : ObservableObject
     private async Task AddCategoryAsync()
     {
         if (!CanManage() || string.IsNullOrWhiteSpace(NewCategoryName)) return;
-        var database = await _appDatabase.GetConnectionAsync();
         var name = NewCategoryName.Trim();
-        if (await database.Table<Category>().CountAsync(category => category.Name == name) != 0) return;
-        await database.InsertAsync(new Category { Name = name });
+        var apiCategories = await _httpClient.GetFromJsonAsync<List<Category>>("api/categories") ?? [];
+        if (apiCategories.Any(category => string.Equals(category.Name, name, StringComparison.OrdinalIgnoreCase))) return;
+
+        await _httpClient.PostAsJsonAsync("api/categories", new Category { Name = name });
         NewCategoryName = string.Empty;
         await LoadAsync();
     }
@@ -217,13 +231,13 @@ public partial class AdminModerationViewModel : ObservableObject
     private async Task DeleteCategoryAsync()
     {
         if (!CanManage() || SelectedCategory is null) return;
-        var database = await _appDatabase.GetConnectionAsync();
-        if (await database.Table<Post>().CountAsync(post => post.CategoryId == SelectedCategory.CategoryId) != 0)
+        var apiPosts = await _httpClient.GetFromJsonAsync<List<Post>>("api/posts") ?? [];
+        if (apiPosts.Any(post => post.CategoryId == SelectedCategory.CategoryId))
         {
             await Shell.Current.DisplayAlert("Category in use", "Move or remove its posts before deleting this category.", "OK");
             return;
         }
-        await database.DeleteAsync(SelectedCategory);
+        await _httpClient.DeleteAsync($"api/categories/{SelectedCategory.CategoryId}");
         await LoadAsync();
     }
 
@@ -231,8 +245,7 @@ public partial class AdminModerationViewModel : ObservableObject
     private async Task AddEventAsync()
     {
         if (!CanManage() || string.IsNullOrWhiteSpace(NewEventTitle)) return;
-        var database = await _appDatabase.GetConnectionAsync();
-        await database.InsertAsync(new Event
+        var newEvent = new Event
         {
             Title = NewEventTitle.Trim(),
             Location = NewEventLocation.Trim(),
@@ -240,7 +253,8 @@ public partial class AdminModerationViewModel : ObservableObject
             EventDate = DateTime.UtcNow.AddDays(7),
             CreatedDate = DateTime.UtcNow,
             CreatedByUserId = _authService.CurrentUser!.UserId
-        });
+        };
+        await _httpClient.PostAsJsonAsync("api/events", newEvent);
         NewEventTitle = NewEventLocation = NewEventDescription = string.Empty;
         await LoadAsync();
     }
@@ -249,8 +263,7 @@ public partial class AdminModerationViewModel : ObservableObject
     private async Task DeleteEventAsync()
     {
         if (!CanManage() || SelectedEvent is null) return;
-        var database = await _appDatabase.GetConnectionAsync();
-        await database.DeleteAsync(SelectedEvent);
+        await _httpClient.DeleteAsync($"api/events/{SelectedEvent.EventId}");
         await LoadAsync();
     }
 

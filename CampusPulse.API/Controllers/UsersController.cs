@@ -17,6 +17,15 @@ public class UsersController : ControllerBase
         _db = db;
     }
 
+    // GET: api/users
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<User>>> GetUsers()
+    {
+        return await _db.Users
+            .OrderBy(u => u.DisplayName)
+            .ToListAsync();
+    }
+
     [HttpGet("{id}")]
     public async Task<ActionResult<User>> GetUser(int id)
     {

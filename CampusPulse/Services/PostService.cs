@@ -104,9 +104,11 @@ public class PostService
 
     public async Task<IReadOnlyDictionary<int, string>> GetAuthorDisplayNamesAsync(IEnumerable<int> userIds)
     {
-        var requestedUserIds = userIds.ToHashSet();
+        var requestedUserIds = userIds.Where(userId => userId > 0).ToHashSet();
         if (requestedUserIds.Count == 0)
             return new Dictionary<int, string>();
+
+        var displayNames = new Dictionary<int, string>();
 
         try
         {
@@ -114,15 +116,36 @@ public class PostService
             if (response.IsSuccessStatusCode)
             {
                 var dict = await response.Content.ReadFromJsonAsync<Dictionary<int, string>>();
-                return dict ?? new Dictionary<int, string>();
+                if (dict is not null)
+                {
+                    foreach (var (userId, displayName) in dict)
+                    {
+                        if (!string.IsNullOrWhiteSpace(displayName))
+                            displayNames[userId] = displayName;
+                    }
+                }
             }
         }
         catch
         {
-            // Fallback
+            // Fall back to the single-user endpoint below.
         }
 
-        return new Dictionary<int, string>();
+        foreach (var userId in requestedUserIds.Where(userId => !displayNames.ContainsKey(userId)))
+        {
+            try
+            {
+                var user = await _httpClient.GetFromJsonAsync<User>($"api/users/{userId}");
+                if (user is not null && !string.IsNullOrWhiteSpace(user.DisplayName))
+                    displayNames[userId] = user.DisplayName;
+            }
+            catch
+            {
+                // A missing user should not prevent other author names from loading.
+            }
+        }
+
+        return displayNames;
     }
 
     public async Task<IReadOnlyDictionary<int, PostInteractionSummary>> GetInteractionSummariesAsync(

@@ -400,6 +400,51 @@ public class PostServiceTests
     }
 
     [Fact]
+    public async Task GetAuthorDisplayNamesAsync_WhenBatchEndpointIsUnavailable_UsesSingleUserEndpoint()
+    {
+        var handlerMock = new Mock<HttpMessageHandler>(MockBehavior.Strict);
+        handlerMock
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>())
+            .ReturnsAsync((HttpRequestMessage request, CancellationToken _) =>
+            {
+                if (request.Method == HttpMethod.Post &&
+                    request.RequestUri?.AbsolutePath == "/api/users/display-names")
+                {
+                    return new HttpResponseMessage(HttpStatusCode.MethodNotAllowed);
+                }
+
+                if (request.Method == HttpMethod.Get &&
+                    request.RequestUri?.AbsolutePath == "/api/users/7")
+                {
+                    return new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = JsonContent.Create(new User
+                        {
+                            UserId = 7,
+                            DisplayName = "Fallback Author"
+                        })
+                    };
+                }
+
+                return new HttpResponseMessage(HttpStatusCode.NotFound);
+            });
+
+        var httpClient = new HttpClient(handlerMock.Object)
+        {
+            BaseAddress = new Uri("https://localhost:7123/")
+        };
+        var postService = new PostService(httpClient);
+
+        var displayNames = await postService.GetAuthorDisplayNamesAsync([7]);
+
+        Assert.Equal("Fallback Author", displayNames[7]);
+    }
+
+    [Fact]
     public async Task CreatePostAsync_WithValidInputs_ShouldInsertPost()
     {
         var database = new AppDatabase();

@@ -24,7 +24,16 @@ public class UsersController : ControllerBase
         var users = await _db.Users
             .AsNoTracking()
             .OrderBy(user => user.DisplayName)
-            .Select(user => ToResponse(user))
+            .Select(user => new UserResponse
+            {
+                UserId = user.UserId,
+                DisplayName = user.DisplayName,
+                Email = user.Email,
+                Role = user.Role,
+                IsActive = user.IsActive,
+                IsRestricted = user.IsRestricted,
+                CreatedDate = user.CreatedDate
+            })
             .ToListAsync();
 
         return Ok(users);
@@ -94,7 +103,11 @@ public class UsersController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            return BadRequest("Email is already registered.");
+            _db.Entry(user).State = EntityState.Detached;
+            if (await _db.Users.AnyAsync(existingUser => existingUser.Email.ToLower() == email))
+                return BadRequest("Email is already registered.");
+
+            throw;
         }
 
         return CreatedAtAction(nameof(GetUser), new { id = user.UserId }, ToResponse(user));

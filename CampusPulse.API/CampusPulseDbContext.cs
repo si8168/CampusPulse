@@ -39,6 +39,15 @@ public class CampusPulseDbContext : DbContext
             .HasIndex(user => user.Email)
             .IsUnique();
 
+        modelBuilder.Entity<Report>()
+            .HasIndex(report => new
+            {
+                report.ReportedByUserId,
+                report.TargetType,
+                report.TargetId,
+                report.Status
+            });
+
         // Seed default users so login works immediately[cite: 10]
         modelBuilder.Entity<User>().HasData(
             new User
@@ -144,27 +153,6 @@ public class CampusPulseDbContext : DbContext
             }
         );
 
-        // Seed Reports
-        modelBuilder.Entity<Report>().HasData(
-            new Report
-            {
-                ReportId = 1,
-                TargetType = "Post",
-                TargetId = 11,
-                Reason = "Spam or misleading",
-                Status = "Pending",
-                CreatedDate = new DateTime(2026, 9, 12, 0, 0, 0, DateTimeKind.Utc)
-            },
-            new Report
-            {
-                ReportId = 2,
-                TargetType = "Post",
-                TargetId = 12,
-                Reason = "Inappropriate content",
-                Status = "Resolved",
-                CreatedDate = new DateTime(2026, 9, 13, 0, 0, 0, DateTimeKind.Utc)
-            }
-        );
     }
 
     private static string HashLegacyPassword(string password)

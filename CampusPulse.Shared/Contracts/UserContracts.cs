@@ -35,3 +35,16 @@ public sealed class UserResponse
     public bool IsRestricted { get; set; }
     public DateTime CreatedDate { get; set; }
 }
+
+public sealed class CreateReportRequest
+{
+    public int ReportedByUserId { get; set; }
+    public string TargetType { get; set; } = string.Empty;
+    public int TargetId { get; set; }
+    public string Reason { get; set; } = string.Empty;
+}
+
+public sealed class UpdateReportStatusRequest
+{
+    public string Status { get; set; } = string.Empty;
+}

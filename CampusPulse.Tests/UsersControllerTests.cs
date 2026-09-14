@@ -54,6 +54,34 @@ public class UsersControllerTests
         var okResult = Assert.IsType<OkObjectResult>(loginResult.Result);
         var loggedInUser = Assert.IsType<UserResponse>(okResult.Value);
         Assert.Equal(registeredUser.UserId, loggedInUser.UserId);
+
+        var usersResult = await controller.GetUsers();
+        var usersOkResult = Assert.IsType<OkObjectResult>(usersResult.Result);
+        var returnedUsers = Assert.IsAssignableFrom<IEnumerable<UserResponse>>(usersOkResult.Value);
+        Assert.Contains(returnedUsers, user => user.UserId == registeredUser.UserId);
+
+        var changePasswordResult = await controller.ChangePassword(
+            registeredUser.UserId,
+            new ChangePasswordRequest
+            {
+                CurrentPassword = password,
+                NewPassword = "ReplacementPassword456!"
+            });
+        Assert.IsType<NoContentResult>(changePasswordResult);
+
+        var oldPasswordResult = await controller.Login(new LoginRequest
+        {
+            Email = registeredUser.Email,
+            Password = password
+        });
+        Assert.IsType<UnauthorizedObjectResult>(oldPasswordResult.Result);
+
+        var newPasswordResult = await controller.Login(new LoginRequest
+        {
+            Email = registeredUser.Email,
+            Password = "ReplacementPassword456!"
+        });
+        Assert.IsType<OkObjectResult>(newPasswordResult.Result);
     }
 
     [Fact]

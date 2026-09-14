@@ -3,10 +3,13 @@ Run this in console to test:
 dotnet test .\CampusPulse.Tests\CampusPulse.Tests.csproj
 */
 
+using System.Net;
+using System.Net.Http.Json;
 using Xunit;
 using CampusPulse.Services;
 using CampusPulse.Models;
 using CampusPulse.Helpers;
+using CampusPulse.Shared.Contracts;
 
 namespace CampusPulse.Tests
 {
@@ -55,6 +58,49 @@ namespace CampusPulse.Tests
             // Assert
             Assert.Null(authService.CurrentUser);
             Assert.False(authService.IsAdmin);
+        }
+
+        [Fact]
+        public async Task RegisterAsync_SendsPlainPasswordForServerSideHashing()
+        {
+            var handler = new RegistrationRequestHandler();
+            var httpClient = new HttpClient(handler)
+            {
+                BaseAddress = new Uri("https://localhost:7123/")
+            };
+            var authService = new AuthService(httpClient);
+
+            var result = await authService.RegisterAsync(
+                "New Student",
+                "new.student@campus.ac.nz",
+                "SecurePassword123!");
+
+            Assert.True(result.Success);
+            Assert.Equal("SecurePassword123!", handler.ReceivedRequest?.Password);
+        }
+
+        private sealed class RegistrationRequestHandler : HttpMessageHandler
+        {
+            public RegisterRequest? ReceivedRequest { get; private set; }
+
+            protected override async Task<HttpResponseMessage> SendAsync(
+                HttpRequestMessage request,
+                CancellationToken cancellationToken)
+            {
+                ReceivedRequest = await request.Content!.ReadFromJsonAsync<RegisterRequest>(cancellationToken);
+                return new HttpResponseMessage(HttpStatusCode.Created)
+                {
+                    Content = JsonContent.Create(new User
+                    {
+                        UserId = 42,
+                        DisplayName = ReceivedRequest!.DisplayName,
+                        Email = ReceivedRequest.Email,
+                        Role = "Student",
+                        IsActive = true,
+                        CreatedDate = DateTime.UtcNow
+                    })
+                };
+            }
         }
     }
 }

@@ -30,6 +30,16 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<CampusPulseDbContext>();
     db.Database.EnsureCreated();
+
+    // Older builds seeded report cards without a reporter. They are not real user reports.
+    var invalidSeedReports = await db.Reports
+        .Where(report => report.ReportedByUserId <= 0)
+        .ToListAsync();
+    if (invalidSeedReports.Count > 0)
+    {
+        db.Reports.RemoveRange(invalidSeedReports);
+        await db.SaveChangesAsync();
+    }
 }
 
 app.Run();

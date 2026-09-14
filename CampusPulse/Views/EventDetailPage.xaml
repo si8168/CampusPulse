@@ -1,11 +1,155 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="CampusPulse.Views.EventDetailPage">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="CampusPulse.Views.EventDetailPage"
+    Background="{StaticResource DarkBackgroundGradient}"
+    Title="Event Details">
+
+    <Grid
+        RowDefinitions="Auto,*,Auto"
+        Padding="0"
+        RowSpacing="0">
+
+        <ScrollView Grid.Row="1">
+
+            <VerticalStackLayout
+                Padding="16"
+                Spacing="16">
+
+                <Label
+                    Text="{Binding EventDetail.Title}"
+                    FontSize="24"
+                    FontAttributes="Bold"
+                    TextColor="{StaticResource LightAccent}"
+                    LineBreakMode="WordWrap" />
+
+                <Border
+                    Padding="12"
+                    Stroke="{StaticResource PrimaryBlue}"
+                    StrokeThickness="1"
+                    Background="{StaticResource PanelGradient}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="8" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Date &amp; Time" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource SecondaryBlue}" />
+                        <Label Text="{Binding EventDetail.EventDate, StringFormat='{0:dddd, MMMM dd, yyyy}'}" FontSize="13" TextColor="{StaticResource LightAccent}" />
+                        <Label Text="{Binding EventDetail.EventDate, StringFormat='{0:hh:mm tt}'}" FontSize="13" TextColor="{StaticResource LightAccent}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border
+                    Padding="12"
+                    Stroke="{StaticResource PrimaryBlue}"
+                    StrokeThickness="1"
+                    Background="{StaticResource PanelGradient}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="8" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="&#x1F4CD; Location" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource SecondaryBlue}" />
+                        <Label Text="{Binding EventDetail.Location}" FontSize="13" TextColor="{StaticResource LightAccent}" LineBreakMode="WordWrap" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border
+                    Padding="12"
+                    Stroke="{StaticResource PrimaryBlue}"
+                    StrokeThickness="1"
+                    Background="{StaticResource PanelGradient}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="8" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Description" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource SecondaryBlue}" />
+                        <Label Text="{Binding EventDetail.Description}" FontSize="13" TextColor="{StaticResource LightAccent}" LineBreakMode="WordWrap" />
+                    </VerticalStackLayout>
+                </Border>
+                
+                <Border
+                    Padding="12"
+                    Stroke="{StaticResource PrimaryBlue}"
+                    StrokeThickness="1"
+                    Background="{StaticResource PanelGradient}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="8" />
+                    </Border.StrokeShape>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+
+                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                            <Label Text="Attending" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource SecondaryBlue}" />
+                            <Label Text="{Binding Attendance}" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource PrimaryBlue}" />
+                        </VerticalStackLayout>
+
+
+                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                            <Label Text="Spots Available" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource SecondaryBlue}" />
+                            <Label
+                                Text="{Binding RemainingCapacity}"
+                                FontSize="18"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource Success}">
+                                <Label.Triggers>
+                                    <DataTrigger
+                                        TargetType="Label"
+                                        Binding="{Binding IsCapacityLow}"
+                                        Value="True">
+                                        <Setter Property="TextColor" Value="{StaticResource Warning}" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+            </VerticalStackLayout>
+
+        </ScrollView>
+
+        <VerticalStackLayout
+            Grid.Row="2"
+            Padding="16,12"
+            Spacing="8"
+            BackgroundColor="{StaticResource SecondaryDark}">
+
+            <Button
+                Text="{Binding JoinButtonText}"
+                BackgroundColor="{StaticResource PrimaryBlue}"
+                BorderColor="{StaticResource SecondaryBlue}"
+                TextColor="{StaticResource PrimaryDark}"
+                Padding="12"
+                FontSize="14"
+                FontAttributes="Bold"
+                CornerRadius="8"
+                Command="{Binding ToggleRegistrationCommand}"
+                IsEnabled="{Binding IsNotLoading}">
+                <Button.Triggers>
+                    <DataTrigger
+                        TargetType="Button"
+                        Binding="{Binding IsUserRegistered}"
+                        Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Danger}" />
+                        <Setter Property="TextColor" Value="{StaticResource LightAccent}" />
+                    </DataTrigger>
+                    <DataTrigger
+                        TargetType="Button"
+                        Binding="{Binding IsEventFull}"
+                        Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource SecondaryDark}" />
+                        <Setter Property="TextColor" Value="{StaticResource SecondaryBlue}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+
+        </VerticalStackLayout>
+
+        <ActivityIndicator
+            Grid.Row="1"
+            IsRunning="{Binding IsLoading}"
+            IsVisible="{Binding IsLoading}"
+            Color="{StaticResource PrimaryBlue}"
+            VerticalOptions="Center"
             HorizontalOptions="Center" />
-    </VerticalStackLayout>
-</ContentView>
+    </Grid>
+</ContentPage>

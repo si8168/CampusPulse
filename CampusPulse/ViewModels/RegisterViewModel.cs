@@ -1,62 +1,111 @@
-using CampusPulse.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CampusPulse.Services;
 
-namespace CampusPulse.ViewModels;
-
-public partial class RegisterViewModel : ObservableObject
+namespace CampusPulse.ViewModels
 {
-    private readonly AuthService _authService;
-
-    [ObservableProperty]
-    private string _displayName = string.Empty;
-
-    [ObservableProperty]
-    private string _email = string.Empty;
-
-    [ObservableProperty]
-    private string _password = string.Empty;
-
-    [ObservableProperty]
-    private string _confirmPassword = string.Empty;
-
-    [ObservableProperty]
-    private bool _isBusy;
-
-    public RegisterViewModel(AuthService authService)
+    public partial class RegisterViewModel : ObservableObject
     {
-        _authService = authService;
-    }
+        private readonly AuthService _authService;
 
-    [RelayCommand]
-    private async Task RegisterAsync()
-    {
-        if (IsBusy) return;
+        [ObservableProperty]
+        private string _displayName = string.Empty;
 
-        if (Password != ConfirmPassword)
+        [ObservableProperty]
+        private string _email = string.Empty;
+
+        [ObservableProperty]
+        private string _password = string.Empty;
+
+        [ObservableProperty]
+        private string _confirmPassword = string.Empty;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasError))]
+        private string _errorMessage = string.Empty;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsNotBusy))]
+        private bool _isBusy;
+
+        public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
+
+        public bool IsNotBusy => !IsBusy;
+
+        public RegisterViewModel(AuthService authService)
         {
-            await Shell.Current.DisplayAlert("Validation Error", "Passwords do not match.", "OK");
-            return;
+            _authService = authService;
         }
 
-        IsBusy = true;
-        var (success, message) = await _authService.RegisterAsync(DisplayName, Email, Password);
-        IsBusy = false;
-
-        if (success)
+        [RelayCommand]
+        public async Task RegisterAsync()
         {
-            await Shell.Current.DisplayAlert("Success", message, "OK");
-            await Shell.Current.GoToAsync("//FeedPage");
-        }
-        else
-        {
-            await Shell.Current.DisplayAlert("Registration Failed", message, "OK");
-        }
-    }
+            if (IsBusy)
+            {
+                return;
+            }
 
-    [RelayCommand]
-    private async Task NavigateToLoginAsync()
-    {
-        await Shell.Current.GoToAsync("//LoginPage");
+            ErrorMessage = string.Empty;
+
+            if (string.IsNullOrWhiteSpace(DisplayName))
+            {
+                ErrorMessage = "Display name is required.";
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(Email) || string.IsNullOrWhiteSpace(Password))
+            {
+                ErrorMessage = "Email and password are required.";
+                return;
+            }
+
+            if (Password != ConfirmPassword)
+            {
+                ErrorMessage = "Passwords do not match.";
+                return;
+            }
+
+            IsBusy = true;
+
+            try
+            {
+                var (success, message) = await _authService.RegisterAsync(
+                    DisplayName.Trim(),
+                    Email.Trim(),
+                    Password);
+
+                if (!success)
+                {
+                    ErrorMessage = message;
+                    return;
+                }
+
+                Password = string.Empty;
+                ConfirmPassword = string.Empty;
+
+                if (Shell.Current is AppShell appShell)
+                {
+                    appShell.UpdateAdminTabVisibility(_authService.IsAdmin);
+                    await Shell.Current.GoToAsync("//FeedPage");
+                }
+            }
+            catch (Exception)
+            {
+                ErrorMessage = "Registration failed. Please try again.";
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        [RelayCommand]
+        private async Task NavigateToLoginAsync()
+        {
+            if (Shell.Current is not null)
+            {
+                await Shell.Current.GoToAsync("//LoginPage");
+            }
+        }
     }
 }

@@ -1,11 +1,257 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="CampusPulse.Views.AdminModerationPage">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
-</ContentView>
+             x:Class="CampusPulse.Views.AdminModerationPage"
+             Title="Admin moderation"
+             Background="{StaticResource DarkBackgroundGradient}">
+
+    <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsLoading}">
+        <ScrollView Padding="20">
+            <VerticalStackLayout Spacing="20"
+                                 MaximumWidthRequest="750"
+                                 HorizontalOptions="Center">
+
+                <!-- Page Header Card -->
+                <Border Background="{StaticResource PanelGradient}"
+                        Stroke="{StaticResource PrimaryBlue}"
+                        StrokeThickness="1"
+                        Padding="20"
+                        StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                        <Label Text="Admin Moderation"
+                               FontSize="26"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource LightAccent}"
+                               HorizontalOptions="Center" />
+                        <Label Text="Review reports, moderate content, and manage the campus community."
+                               TextColor="{StaticResource LightAccent}"
+                               FontSize="14"
+                               HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <VerticalStackLayout IsVisible="{Binding HasAccess}" Spacing="20">
+
+                    <!-- Reported Content Section -->
+                    <Border Background="{StaticResource PanelGradient}"
+                            Stroke="{StaticResource PrimaryBlue}"
+                            StrokeThickness="1"
+                            Padding="20"
+                            StrokeShape="RoundRectangle 12">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="Reported Content" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+                            <Grid ColumnDefinitions="Auto,*"
+                                  ColumnSpacing="10">
+                                <Label Text="Status"
+                                       VerticalOptions="Center"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource LightAccent}" />
+                                <Border Grid.Column="1"
+                                        Padding="10,0"
+                                        BackgroundColor="{StaticResource PrimaryDark}"
+                                        Stroke="{StaticResource SecondaryBlue}"
+                                        StrokeShape="RoundRectangle 8">
+                                    <Picker ItemsSource="{Binding ReportStatusFilters}"
+                                            SelectedItem="{Binding SelectedReportStatus, Mode=TwoWay}"
+                                            Title="Filter reports"
+                                            TextColor="{StaticResource LightAccent}"
+                                            TitleColor="{StaticResource SecondaryBlue}" />
+                                </Border>
+                            </Grid>
+                            <CollectionView ItemsSource="{Binding Reports}"
+                                            SelectedItem="{Binding SelectedReport}"
+                                            SelectionMode="Single"
+                                            HeightRequest="200">
+                                <CollectionView.EmptyView>
+                                    <Label Text="{Binding ReportsEmptyMessage}"
+                                           Padding="0,16"
+                                           HorizontalTextAlignment="Center"
+                                           TextColor="{StaticResource SecondaryBlue}" />
+                                </CollectionView.EmptyView>
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="12" Margin="0,4" BackgroundColor="{StaticResource PrimaryDark}" Stroke="{StaticResource PrimaryBlue}" StrokeThickness="1" StrokeShape="RoundRectangle 8">
+                                            <VisualStateManager.VisualStateGroups>
+                                                <VisualStateGroup Name="CommonStates">
+                                                    <VisualState Name="Normal" />
+                                                    <VisualState Name="Selected">
+                                                        <VisualState.Setters>
+                                                            <Setter Property="BackgroundColor" Value="{StaticResource SecondaryDark}" />
+                                                            <Setter Property="Stroke" Value="{StaticResource Warning}" />
+                                                            <Setter Property="StrokeThickness" Value="3" />
+                                                        </VisualState.Setters>
+                                                    </VisualState>
+                                                </VisualStateGroup>
+                                            </VisualStateManager.VisualStateGroups>
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer CommandParameter="{Binding .}"
+                                                                      Tapped="OnReportTapped" />
+                                            </Border.GestureRecognizers>
+                                            <VerticalStackLayout Spacing="2">
+                                                <Label Text="{Binding TargetType, StringFormat='Reported {0}'}" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+                                                <Label Text="{Binding Reason}" TextColor="{StaticResource LightAccent}" />
+                                                <Label Text="{Binding Status}" TextColor="{StaticResource SecondaryBlue}" FontSize="12" />
+                                                <Label Text="Tap once to select, then tap again to view content"
+                                                       TextColor="{StaticResource PrimaryBlue}"
+                                                       FontSize="11" />
+                                            </VerticalStackLayout>
+                                        </Border>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                            <Grid RowDefinitions="Auto,Auto"
+                                  ColumnDefinitions="*,*"
+                                  RowSpacing="10"
+                                  ColumnSpacing="10">
+                                <Button Text="Resolve"
+                                        Command="{Binding ResolveReportCommand}"
+                                        BackgroundColor="{StaticResource PrimaryBlue}"
+                                        TextColor="{StaticResource PrimaryDark}"
+                                        CornerRadius="8"
+                                        Padding="12,8" />
+                                <Button Grid.Column="1"
+                                        Text="Dismiss"
+                                        Command="{Binding DismissReportCommand}"
+                                        BackgroundColor="{StaticResource PrimaryDark}"
+                                        TextColor="{StaticResource LightAccent}"
+                                        BorderColor="{StaticResource PrimaryBlue}"
+                                        BorderWidth="1"
+                                        CornerRadius="8"
+                                        Padding="12,8" />
+                                <Button Grid.Row="1"
+                                        Grid.ColumnSpan="2"
+                                        Text="Remove reported content"
+                                        Command="{Binding RemoveReportedContentCommand}"
+                                        BackgroundColor="{StaticResource Danger}"
+                                        TextColor="{StaticResource LightAccent}"
+                                        CornerRadius="8"
+                                        Padding="12,8" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Posts & Comments Section -->
+                    <Border Background="{StaticResource PanelGradient}"
+                            Stroke="{StaticResource PrimaryBlue}"
+                            StrokeThickness="1"
+                            Padding="20"
+                            StrokeShape="RoundRectangle 12">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="Posts and Comments" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+
+                            <Label Text="Posts" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+                            <CollectionView ItemsSource="{Binding Posts}" SelectedItem="{Binding SelectedPost}" SelectionMode="Single" HeightRequest="140">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="10" Margin="0,2" BackgroundColor="{StaticResource PrimaryDark}" StrokeShape="RoundRectangle 6">
+                                            <Label Text="{Binding Title}" TextColor="{StaticResource LightAccent}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                            <Button Text="Remove selected post" Command="{Binding RemovePostCommand}" BackgroundColor="{StaticResource PrimaryBlue}" TextColor="{StaticResource PrimaryDark}" CornerRadius="8" HeightRequest="44" />
+
+                            <Label Text="Comments" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" Margin="0,8,0,0" />
+                            <CollectionView ItemsSource="{Binding Comments}" SelectedItem="{Binding SelectedComment}" SelectionMode="Single" HeightRequest="140">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="10" Margin="0,2" BackgroundColor="{StaticResource PrimaryDark}" StrokeShape="RoundRectangle 6">
+                                            <Label Text="{Binding Content}" TextColor="{StaticResource LightAccent}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                            <Button Text="Remove selected comment" Command="{Binding RemoveCommentCommand}" BackgroundColor="{StaticResource PrimaryDark}" TextColor="{StaticResource LightAccent}" BorderColor="{StaticResource PrimaryBlue}" BorderWidth="1" CornerRadius="8" HeightRequest="44" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Users Section -->
+                    <Border Background="{StaticResource PanelGradient}"
+                            Stroke="{StaticResource PrimaryBlue}"
+                            StrokeThickness="1"
+                            Padding="20"
+                            StrokeShape="RoundRectangle 12">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="Users" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+                            <Border Style="{StaticResource DarkSearchBarContainerStyle}">
+                                <SearchBar Placeholder="Search users by name, email, or role"
+                                           Text="{Binding UserSearchText, Mode=TwoWay}"
+                                           Style="{StaticResource DarkSearchBarStyle}" />
+                            </Border>
+                            <CollectionView ItemsSource="{Binding Users}" SelectedItem="{Binding SelectedUser}" SelectionMode="Single" HeightRequest="160">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="10" Margin="0,2" BackgroundColor="{StaticResource PrimaryDark}" StrokeShape="RoundRectangle 6">
+                                            <Label Text="{Binding DisplayName}" TextColor="{StaticResource LightAccent}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                            <HorizontalStackLayout Spacing="10" HorizontalOptions="Center">
+                                <Button Text="Deactivate" Command="{Binding DeactivateUserCommand}" BackgroundColor="{StaticResource Danger}" TextColor="{StaticResource LightAccent}" CornerRadius="8" Padding="16,8" />
+                                <Button Text="Restrict / restore" Command="{Binding ToggleRestrictionCommand}" BackgroundColor="{StaticResource PrimaryBlue}" TextColor="{StaticResource PrimaryDark}" CornerRadius="8" Padding="16,8" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Categories Section -->
+                    <Border Background="{StaticResource PanelGradient}"
+                            Stroke="{StaticResource PrimaryBlue}"
+                            StrokeThickness="1"
+                            Padding="20"
+                            StrokeShape="RoundRectangle 12">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="Categories" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <Entry Placeholder="New category" Text="{Binding NewCategoryName}" TextColor="{StaticResource LightAccent}" PlaceholderColor="{StaticResource SecondaryBlue}" BackgroundColor="{StaticResource PrimaryDark}" />
+                                <Button Grid.Column="1" Text="Add" Command="{Binding AddCategoryCommand}" BackgroundColor="{StaticResource PrimaryBlue}" TextColor="{StaticResource PrimaryDark}" CornerRadius="8" Padding="16,0" />
+                            </Grid>
+                            <CollectionView ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" SelectionMode="Single" HeightRequest="120">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="10" Margin="0,2" BackgroundColor="{StaticResource PrimaryDark}" StrokeShape="RoundRectangle 6">
+                                            <Label Text="{Binding Name}" TextColor="{StaticResource LightAccent}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                            <Button Text="Delete selected category" Command="{Binding DeleteCategoryCommand}" BackgroundColor="{StaticResource PrimaryDark}" TextColor="{StaticResource LightAccent}" BorderColor="{StaticResource PrimaryBlue}" BorderWidth="1" CornerRadius="8" HeightRequest="44" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Events Section -->
+                    <Border Background="{StaticResource PanelGradient}"
+                            Stroke="{StaticResource PrimaryBlue}"
+                            StrokeThickness="1"
+                            Padding="20"
+                            StrokeShape="RoundRectangle 12">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="Events" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource LightAccent}" />
+                            <Entry Placeholder="Event title" Text="{Binding NewEventTitle}" TextColor="{StaticResource LightAccent}" PlaceholderColor="{StaticResource SecondaryBlue}" BackgroundColor="{StaticResource PrimaryDark}" />
+                            <Entry Placeholder="Location" Text="{Binding NewEventLocation}" TextColor="{StaticResource LightAccent}" PlaceholderColor="{StaticResource SecondaryBlue}" BackgroundColor="{StaticResource PrimaryDark}" />
+                            <Editor Placeholder="Description" Text="{Binding NewEventDescription}" AutoSize="TextChanges" TextColor="{StaticResource LightAccent}" PlaceholderColor="{StaticResource SecondaryBlue}" BackgroundColor="{StaticResource PrimaryDark}" HeightRequest="80" />
+                            <Button Text="Publish event" Command="{Binding AddEventCommand}" BackgroundColor="{StaticResource PrimaryBlue}" TextColor="{StaticResource PrimaryDark}" CornerRadius="8" HeightRequest="44" />
+
+                            <CollectionView ItemsSource="{Binding Events}" SelectedItem="{Binding SelectedEvent}" SelectionMode="Single" HeightRequest="140" Margin="0,8,0,0">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="10" Margin="0,2" BackgroundColor="{StaticResource PrimaryDark}" StrokeShape="RoundRectangle 6">
+                                            <Label Text="{Binding Title}" TextColor="{StaticResource LightAccent}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                            <Button Text="Delete selected event" Command="{Binding DeleteEventCommand}" BackgroundColor="{StaticResource PrimaryDark}" TextColor="{StaticResource LightAccent}" BorderColor="{StaticResource PrimaryBlue}" BorderWidth="1" CornerRadius="8" HeightRequest="44" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- Access Denied Banner -->
+                <Border IsVisible="{Binding IsAccessDenied}" BackgroundColor="{StaticResource Danger}" Padding="16" StrokeShape="RoundRectangle 8">
+                    <Label Text="Administrator access is required to use this area." TextColor="{StaticResource LightAccent}" FontAttributes="Bold" HorizontalOptions="Center" />
+                </Border>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

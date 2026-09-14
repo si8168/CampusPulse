@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:CampusPulse.Models"
+             xmlns:viewModels="clr-namespace:CampusPulse.ViewModels"
+             x:Class="CampusPulse.Views.ReportPostPage"
+             x:DataType="viewModels:ReportPostViewModel"
+             Background="{StaticResource DarkBackgroundGradient}"
+             Title="{Binding PageTitle}">
+    <Grid>
+        <ScrollView IsVisible="{Binding IsLoaded}">
+            <VerticalStackLayout Padding="20"
+                                 Spacing="18">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{Binding Heading}"
+                           FontSize="28"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource LightAccent}" />
+                    <Label Text="{Binding IntroText}"
+                           TextColor="{StaticResource SecondaryBlue}" />
+                </VerticalStackLayout>
+
+                <Border Padding="15"
+                        BackgroundColor="{StaticResource SecondaryDark}"
+                        Stroke="{StaticResource SecondaryBlue}"
+                        StrokeThickness="1">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="12" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding TargetSectionTitle}"
+                               FontSize="12"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource PrimaryBlue}" />
+                        <Label Text="{Binding TargetTitle}"
+                               FontSize="20"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource LightAccent}" />
+                        <Label Text="{Binding AuthorLine}"
+                               FontSize="12"
+                               TextColor="{StaticResource SecondaryBlue}" />
+                        <Label Text="{Binding TargetDescription}"
+                               MaxLines="4"
+                               LineBreakMode="TailTruncation"
+                               TextColor="{StaticResource LightAccent}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Report details"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource LightAccent}" />
+                    <Border Padding="15"
+                            BackgroundColor="{StaticResource SecondaryDark}"
+                            Stroke="{StaticResource SecondaryBlue}"
+                            StrokeThickness="1">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="12" />
+                        </Border.StrokeShape>
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                              ColumnDefinitions="Auto,*"
+                              RowSpacing="8"
+                              ColumnSpacing="14">
+                            <Label Text="Reported by"
+                                   TextColor="{StaticResource SecondaryBlue}" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding ReporterName}"
+                                   TextColor="{StaticResource LightAccent}" />
+
+                            <Label Grid.Row="1"
+                                   Text="Reported user"
+                                   TextColor="{StaticResource SecondaryBlue}" />
+                            <Label Grid.Row="1"
+                                   Grid.Column="1"
+                                   Text="{Binding TargetAuthor}"
+                                   TextColor="{StaticResource LightAccent}" />
+
+                            <Label Grid.Row="2"
+                                   Text="Type"
+                                   TextColor="{StaticResource SecondaryBlue}" />
+                            <Label Grid.Row="2"
+                                   Grid.Column="1"
+                                   Text="{Binding TargetType}"
+                                   TextColor="{StaticResource LightAccent}" />
+                        </Grid>
+                    </Border>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Reason"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource LightAccent}" />
+                        <Label Grid.Column="1"
+                               Text="{Binding ReasonCharacterCount}"
+                               FontSize="12"
+                               TextColor="{StaticResource SecondaryBlue}" />
+                    </Grid>
+                    <Border Padding="10,4"
+                            BackgroundColor="{StaticResource SecondaryDark}"
+                            Stroke="{StaticResource SecondaryBlue}"
+                            StrokeThickness="1">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="8" />
+                        </Border.StrokeShape>
+                        <Editor Text="{Binding Reason, Mode=TwoWay}"
+                                TextColor="{StaticResource LightAccent}"
+                                PlaceholderColor="{StaticResource SecondaryBlue}"
+                                Placeholder="{Binding ReasonPlaceholder}"
+                                AutoSize="TextChanges"
+                                MinimumHeightRequest="150"
+                                MaxLength="{x:Static models:Report.MaximumReasonLength}"
+                                IsEnabled="{Binding CanInteract}" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <Label Text="{Binding ErrorMessage}"
+                       IsVisible="{Binding HasError}"
+                       TextColor="{StaticResource LightAccent}"
+                       FontAttributes="Bold" />
+
+                <Grid ColumnDefinitions="*,*"
+                      ColumnSpacing="12">
+                    <Button Text="Submit Report"
+                            Command="{Binding SubmitReportCommand}"
+                            IsEnabled="{Binding CanInteract}"
+                            BackgroundColor="{StaticResource PrimaryBlue}"
+                            TextColor="{StaticResource PrimaryDark}" />
+                    <Button Grid.Column="1"
+                            Text="Cancel"
+                            Command="{Binding CancelCommand}"
+                            IsEnabled="{Binding CanInteract}"
+                            Style="{StaticResource SecondaryButtonStyle}" />
+                </Grid>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ActivityIndicator IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

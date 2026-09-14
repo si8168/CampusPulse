@@ -5,6 +5,8 @@
              x:Class="CampusPulse.Views.RegisterPage"
              x:DataType="viewmodels:RegisterViewModel"
              Background="{StaticResource DarkBackgroundGradient}"
+             Shell.FlyoutBehavior="Disabled"
+             Shell.NavBarIsVisible="False"
              Title="Register">
 
     <ScrollView>

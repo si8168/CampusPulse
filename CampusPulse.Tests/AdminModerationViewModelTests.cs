@@ -62,8 +62,8 @@ public class AdminModerationViewModelTests
         {
             authService.SetCurrentUserForTesting(admin);
             var viewModel = new AdminModerationViewModel(
-                database,
                 moderationService,
+                new HttpClient { BaseAddress = new Uri("http://localhost/") },
                 authService);
 
             await viewModel.LoadAsync();

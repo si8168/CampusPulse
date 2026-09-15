@@ -78,7 +78,13 @@ public partial class AdminModerationViewModel : ObservableObject
 
             var reports = await _moderationService.GetReportsAsync();
             _allReports.Clear();
+
             _allReports.AddRange(reports);
+
+            // UPDATE: Fetch reports via API instead of local SQLite service
+            var apiReports = await _httpClient.GetFromJsonAsync<List<Report>>("api/moderation/reports") ?? [];
+            _allReports.AddRange(apiReports);
+
             ApplyReportFilter();
             SelectedReport = Reports.FirstOrDefault(report => report.ReportId == selectedReportId);
 
@@ -169,11 +175,12 @@ public partial class AdminModerationViewModel : ObservableObject
         await Shell.Current.GoToAsync(route);
     }
 
+    // UPDATE: All commands below now use HttpClient to talk to the backend
     [RelayCommand]
     private async Task ResolveReportAsync()
     {
         if (!CanManage() || SelectedReport is null) return;
-        await _moderationService.ResolveReportAsync(SelectedReport.ReportId);
+        await _httpClient.PutAsync($"api/moderation/reports/{SelectedReport.ReportId}/resolve", null);
         await LoadAsync();
     }
 
@@ -181,7 +188,7 @@ public partial class AdminModerationViewModel : ObservableObject
     private async Task DismissReportAsync()
     {
         if (!CanManage() || SelectedReport is null) return;
-        await _moderationService.DismissReportAsync(SelectedReport.ReportId);
+        await _httpClient.PutAsync($"api/moderation/reports/{SelectedReport.ReportId}/dismiss", null);
         await LoadAsync();
     }
 
@@ -189,15 +196,15 @@ public partial class AdminModerationViewModel : ObservableObject
     private async Task RemoveReportedContentAsync()
     {
         if (!CanManage() || SelectedReport is null) return;
-        if (await _moderationService.HideContentAsync(SelectedReport.TargetType, SelectedReport.TargetId))
-            await LoadAsync();
+        await _httpClient.DeleteAsync($"api/moderation/content/{SelectedReport.TargetType}/{SelectedReport.TargetId}");
+        await LoadAsync();
     }
 
     [RelayCommand]
     private async Task RemovePostAsync()
     {
         if (!CanManage() || SelectedPost is null) return;
-        await _moderationService.HideContentAsync("Post", SelectedPost.PostId);
+        await _httpClient.DeleteAsync($"api/moderation/content/Post/{SelectedPost.PostId}");
         await LoadAsync();
     }
 
@@ -205,7 +212,7 @@ public partial class AdminModerationViewModel : ObservableObject
     private async Task RemoveCommentAsync()
     {
         if (!CanManage() || SelectedComment is null) return;
-        await _moderationService.HideContentAsync("Comment", SelectedComment.CommentId);
+        await _httpClient.DeleteAsync($"api/moderation/content/Comment/{SelectedComment.CommentId}");
         await LoadAsync();
     }
 

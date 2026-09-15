@@ -35,6 +35,7 @@ public class CampusPulseDbContext : DbContext
             .HasIndex(ui => new { ui.UserId, ui.CategoryId })
             .IsUnique();
 
+
         modelBuilder.Entity<User>()
             .HasIndex(user => user.Email)
             .IsUnique();
@@ -48,7 +49,7 @@ public class CampusPulseDbContext : DbContext
                 report.Status
             });
 
-        // Seed default users so login works immediately[cite: 10]
+     
         modelBuilder.Entity<User>().HasData(
             new User
             {
@@ -85,7 +86,7 @@ public class CampusPulseDbContext : DbContext
             }
         );
 
-        // Seed Categories[cite: 10]
+        // Seed Categories
         modelBuilder.Entity<Category>().HasData(
             new Category { CategoryId = 1, Name = "Announcements" },
             new Category { CategoryId = 2, Name = "Events" },
@@ -93,7 +94,7 @@ public class CampusPulseDbContext : DbContext
             new Category { CategoryId = 4, Name = "Clubs" }
         );
 
-        // Seed Mass Posts[cite: 10]
+        // Seed Mass Posts
         modelBuilder.Entity<Post>().HasData(
             new Post { PostId = 1, UserId = 1, Title = "Library Hours Extension for Exams", Content = "The main campus library will remain open 24/7 starting next Monday through the end of the exam period.", CategoryId = 1, Category = "Announcements", CreatedDate = new DateTime(2026, 9, 1, 8, 0, 0, DateTimeKind.Utc) },
             new Post { PostId = 2, UserId = 1, Title = "Campus Parking Maintenance Notice", Content = "Lot B will be closed for resurfacing this weekend. Please park in Lot C or D.", CategoryId = 1, Category = "Announcements", CreatedDate = new DateTime(2026, 9, 2, 9, 0, 0, DateTimeKind.Utc) },
@@ -122,7 +123,7 @@ public class CampusPulseDbContext : DbContext
             new Post { PostId = 25, UserId = 3, Title = "Game Development Showcase", Content = "Check out playable 2D and 3D games built by software development students using Unity.", CategoryId = 2, Category = "Events", CreatedDate = new DateTime(2026, 9, 9, 10, 0, 0, DateTimeKind.Utc) }
         );
 
-        // Seed Events[cite: 10]
+        // Seed Events
         modelBuilder.Entity<Event>().HasData(
             new Event
             {

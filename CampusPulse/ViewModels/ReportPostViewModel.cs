@@ -2,6 +2,7 @@ using CampusPulse.Models;
 using CampusPulse.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.Net.Http.Json;
 
 namespace CampusPulse.ViewModels;
 
@@ -9,6 +10,8 @@ public partial class ReportPostViewModel : ObservableObject
 {
     private readonly ModerationService _moderationService;
     private readonly AuthService _authService;
+    private readonly HttpClient _httpClient; // Added HttpClient
+
     private int _targetId;
     private int _commentPostId;
     private string _targetType = Report.PostTargetType;
@@ -27,77 +30,19 @@ public partial class ReportPostViewModel : ObservableObject
     private bool _isLoaded;
     private bool _isBusy = true;
 
-    public int TargetId
-    {
-        get => _targetId;
-        private set => SetProperty(ref _targetId, value);
-    }
-
-    public string TargetType
-    {
-        get => _targetType;
-        private set => SetProperty(ref _targetType, value);
-    }
-
-    public string PageTitle
-    {
-        get => _pageTitle;
-        private set => SetProperty(ref _pageTitle, value);
-    }
-
-    public string Heading
-    {
-        get => _heading;
-        private set => SetProperty(ref _heading, value);
-    }
-
-    public string IntroText
-    {
-        get => _introText;
-        private set => SetProperty(ref _introText, value);
-    }
-
-    public string TargetSectionTitle
-    {
-        get => _targetSectionTitle;
-        private set => SetProperty(ref _targetSectionTitle, value);
-    }
-
-    public string TargetTitle
-    {
-        get => _targetTitle;
-        private set => SetProperty(ref _targetTitle, value);
-    }
-
-    public string TargetDescription
-    {
-        get => _targetDescription;
-        private set => SetProperty(ref _targetDescription, value);
-    }
-
-    public string TargetAuthor
-    {
-        get => _targetAuthor;
-        private set => SetProperty(ref _targetAuthor, value);
-    }
-
-    public string AuthorLine
-    {
-        get => _authorLine;
-        private set => SetProperty(ref _authorLine, value);
-    }
-
-    public string ReasonPlaceholder
-    {
-        get => _reasonPlaceholder;
-        private set => SetProperty(ref _reasonPlaceholder, value);
-    }
-
-    public string ReporterName
-    {
-        get => _reporterName;
-        private set => SetProperty(ref _reporterName, value);
-    }
+    // ... Properties remain exactly the same ...
+    public int TargetId { get => _targetId; private set => SetProperty(ref _targetId, value); }
+    public string TargetType { get => _targetType; private set => SetProperty(ref _targetType, value); }
+    public string PageTitle { get => _pageTitle; private set => SetProperty(ref _pageTitle, value); }
+    public string Heading { get => _heading; private set => SetProperty(ref _heading, value); }
+    public string IntroText { get => _introText; private set => SetProperty(ref _introText, value); }
+    public string TargetSectionTitle { get => _targetSectionTitle; private set => SetProperty(ref _targetSectionTitle, value); }
+    public string TargetTitle { get => _targetTitle; private set => SetProperty(ref _targetTitle, value); }
+    public string TargetDescription { get => _targetDescription; private set => SetProperty(ref _targetDescription, value); }
+    public string TargetAuthor { get => _targetAuthor; private set => SetProperty(ref _targetAuthor, value); }
+    public string AuthorLine { get => _authorLine; private set => SetProperty(ref _authorLine, value); }
+    public string ReasonPlaceholder { get => _reasonPlaceholder; private set => SetProperty(ref _reasonPlaceholder, value); }
+    public string ReporterName { get => _reporterName; private set => SetProperty(ref _reporterName, value); }
 
     public string Reason
     {
@@ -119,42 +64,23 @@ public partial class ReportPostViewModel : ObservableObject
         }
     }
 
-    public bool IsLoaded
-    {
-        get => _isLoaded;
-        private set
-        {
-            if (SetProperty(ref _isLoaded, value))
-                OnPropertyChanged(nameof(CanInteract));
-        }
-    }
-
-    public bool IsBusy
-    {
-        get => _isBusy;
-        private set
-        {
-            if (SetProperty(ref _isBusy, value))
-                OnPropertyChanged(nameof(CanInteract));
-        }
-    }
-
+    public bool IsLoaded { get => _isLoaded; private set { if (SetProperty(ref _isLoaded, value)) OnPropertyChanged(nameof(CanInteract)); } }
+    public bool IsBusy { get => _isBusy; private set { if (SetProperty(ref _isBusy, value)) OnPropertyChanged(nameof(CanInteract)); } }
     public string Status => Report.PendingStatus;
-
     public string ReasonCharacterCount => $"{Reason.Length}/{Report.MaximumReasonLength}";
-
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-
     public bool CanInteract => IsLoaded && !IsBusy;
-
     private bool IsCommentReport => TargetType == Report.CommentTargetType;
 
+    // Updated Constructor
     public ReportPostViewModel(
         ModerationService moderationService,
-        AuthService authService)
+        AuthService authService,
+        HttpClient httpClient)
     {
         _moderationService = moderationService;
         _authService = authService;
+        _httpClient = httpClient;
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -278,24 +204,27 @@ public partial class ReportPostViewModel : ObservableObject
                 return;
             }
 
-            var result = IsCommentReport
-                ? await _moderationService.SubmitCommentReportAsync(
-                    TargetId,
-                    currentUserId,
-                    reason,
-                    _commentPostId)
-                : await _moderationService.SubmitPostReportAsync(
-                    TargetId,
-                    currentUserId,
-                    reason);
-
-            if (!result.Success)
+            // Create the new report object
+            var newReport = new Report
             {
-                ErrorMessage = result.Message;
+                ReportedByUserId = currentUserId,
+                TargetType = TargetType,
+                TargetId = TargetId,
+                Reason = reason,
+                Status = "Pending",
+                CreatedDate = DateTime.UtcNow
+            };
+
+            // Send it directly to the API
+            var response = await _httpClient.PostAsJsonAsync("api/moderation/reports", newReport);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ErrorMessage = "The report could not be submitted to the server. Please try again.";
                 return;
             }
 
-            await Shell.Current.DisplayAlert("Report Submitted", result.Message, "OK");
+            await Shell.Current.DisplayAlert("Report Submitted", "Your report has been submitted for review.", "OK");
             await Shell.Current.GoToAsync("..");
         }
         catch (Exception)

@@ -1,4 +1,5 @@
 ﻿using CampusPulse.Controls;
+using CampusPulse.Configuration;
 using CampusPulse.Services;
 using CampusPulse.Views;
 using CampusPulse.ViewModels;
@@ -38,7 +39,7 @@ public static class MauiProgram
         // Register Database Singleton
         builder.Services.AddSingleton<AppDatabase>();
 
-        // Register Shared REST API HttpClient with HTTP for local emulator communication and an explicit timeout
+        // Register the shared REST API client with an explicit timeout.
         builder.Services.AddSingleton(sp =>
         {
 #if ANDROID && DEBUG
@@ -50,9 +51,7 @@ public static class MauiProgram
 #else
             var client = new HttpClient();
 #endif
-            client.BaseAddress = new Uri(DeviceInfo.Platform == DevicePlatform.Android
-                ? "http://10.0.2.2:5007/"
-                : "http://localhost:5007/");
+            client.BaseAddress = new Uri(ApiConfiguration.BaseUrl);
 
             // Prevent Android ANR freezes by failing fast on network delays
             client.Timeout = TimeSpan.FromSeconds(10);

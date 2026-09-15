@@ -25,7 +25,13 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+// Development clients on the local network use HTTP because the ASP.NET
+// development certificate is not trusted by physical Android devices.
+// Keep HTTPS redirection enabled for non-development environments.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 // Map your API controllers[cite: 3]
 app.MapControllers();

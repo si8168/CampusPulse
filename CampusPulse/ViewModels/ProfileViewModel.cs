@@ -1,13 +1,16 @@
+using CampusPulse.Models;
 using CampusPulse.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.Data;
 
 namespace CampusPulse.ViewModels;
 
 public partial class ProfileViewModel : ObservableObject
 {
     private readonly AuthService _authService;
-    private readonly AppDatabase _database;
+    private readonly PostService _postService;
+    private readonly ModerationService _moderationService;
 
     [ObservableProperty]
     private string _displayName = string.Empty;
@@ -19,54 +22,161 @@ public partial class ProfileViewModel : ObservableObject
     private string _role = string.Empty;
 
     [ObservableProperty]
+    private string _memberSince = string.Empty;
+
+    [ObservableProperty]
+    private string _department = "Software Development";
+
+    [ObservableProperty]
+    private string _academicYear = "Year 2";
+
+    [ObservableProperty]
+    private int _postCount;
+
+    [ObservableProperty]
+    private int _commentCount;
+
+    [ObservableProperty]
+    private int _likeCount;
+
+    [ObservableProperty]
+    private bool _isAdmin;
+
+    [ObservableProperty]
+    private int _pendingReportsCount;
+
+    [ObservableProperty]
+    private string _currentPassword = string.Empty;
+
+    [ObservableProperty]
+    private string _newPassword = string.Empty;
+
+    [ObservableProperty]
+    private string _confirmPassword = string.Empty;
+    
+    [ObservableProperty]
     private string _statusMessage = string.Empty;
+
+    [ObservableProperty]
+    private string _passwordStatusMessage = string.Empty;
 
     [ObservableProperty]
     private bool _isBusy;
 
-    public ProfileViewModel(AuthService authService, AppDatabase database)
+    public ProfileViewModel(
+        AuthService authService,
+        PostService postService,
+        ModerationService moderationService)
     {
         _authService = authService;
-        _database = database;
-        LoadUserData();
+        _postService = postService;
+        _moderationService = moderationService;
     }
 
-    private void LoadUserData()
+    public async Task LoadUserDataAsync()
     {
         var user = _authService.CurrentUser;
-        if (user != null)
+        if (user is null) return;
+
+        DisplayName = user.DisplayName;
+        Email = user.Email;
+        Role = user.Role;
+        IsAdmin = _authService.IsAdmin;
+        MemberSince = user.CreatedDate.ToString("MMMM yyyy");
+
+        await LoadActivityStatsAsync(user.UserId);
+    }
+
+    private async Task LoadActivityStatsAsync(int userId)
+    {
+        IsBusy = true;
+        try
         {
-            DisplayName = user.DisplayName;
-            Email = user.Email;
-            Role = user.Role;
+            var userPosts = await _postService.GetPostsByUserAsync(userId);
+            PostCount = userPosts.Count;
+
+            var activityCounts = await _postService.GetUserActivityCountsAsync(userId);
+            CommentCount = activityCounts.CommentCount;
+            LikeCount = activityCounts.LikeCount;
+
+            PendingReportsCount = IsAdmin
+                ? await _moderationService.GetPendingReportCountAsync()
+                : 0;
+        }
+        catch
+        {
+            // Fail gracefully if stats cannot load
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
     [RelayCommand]
-    private async Task SaveProfileAsync()
+    private Task SaveProfileAsync()
     {
         if (string.IsNullOrWhiteSpace(DisplayName))
         {
             StatusMessage = "Display name cannot be empty.";
+            return Task.CompletedTask;
+        }
+
+        var user = _authService.CurrentUser;
+        if (user is not null)
+        {
+            user.DisplayName = DisplayName.Trim();
+            StatusMessage = "Profile updated successfully!";
+        }
+
+        return Task.CompletedTask;
+    }
+
+    [RelayCommand]
+    private async Task ChangePasswordAsync()
+    {
+        if (string.IsNullOrWhiteSpace(CurrentPassword) || string.IsNullOrWhiteSpace(NewPassword))
+        {
+            PasswordStatusMessage = "Please fill in all password fields.";
+            return;
+        }
+
+        if (NewPassword.Length < 6)
+        {
+            PasswordStatusMessage = "New password must be at least 6 characters.";
+            return;
+        }
+
+        if (NewPassword != ConfirmPassword)
+        {
+            PasswordStatusMessage = "New passwords do not match.";
             return;
         }
 
         IsBusy = true;
-        StatusMessage = string.Empty;
-
-        var user = _authService.CurrentUser;
-        if (user != null)
-        {
-            user.DisplayName = DisplayName.Trim();
-
-            // Save updated user name into SQLite
-            var connection = await _database.GetConnectionAsync();
-            await connection.UpdateAsync(user);
-
-            StatusMessage = "Profile updated successfully!";
-        }
-
+        var (success, message) = await _authService.ChangePasswordAsync(CurrentPassword, NewPassword);
         IsBusy = false;
+
+        PasswordStatusMessage = message;
+        if (!success)
+            return;
+
+        CurrentPassword = string.Empty;
+        NewPassword = string.Empty;
+        ConfirmPassword = string.Empty;
+    }
+
+    [RelayCommand]
+    private async Task NavigateToMyPostsAsync()
+    {
+        try
+        {
+            await Shell.Current.GoToAsync("//MyPostsPage");
+        }
+        catch
+        {
+            await Shell.Current.GoToAsync("//MyPosts");
+        }
     }
 
     [RelayCommand]

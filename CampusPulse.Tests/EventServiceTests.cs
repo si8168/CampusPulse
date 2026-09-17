@@ -1,37 +1,33 @@
-﻿using Xunit;
+﻿using CampusPulse.Models;
 using CampusPulse.Services;
-using CampusPulse.Models;
+using System.Net;
+using System.Net.Http.Json;
+using Xunit;
 
-namespace CampusPulse.Tests
+namespace CampusPulse.Tests;
+
+public class EventServiceTests
 {
-    public class EventServiceTests
+    private class MockHttpMessageHandler : HttpMessageHandler
     {
-        [Fact]
-        public async Task CreateEventAsync_WithValidDetails_ShouldStoreEvent()
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            // Arrange
-            var database = new AppDatabase();
-            var eventService = new EventService(database);
-
-            string title = "Tech Expo 2026";
-            string description = "Annual student developer showcase";
-            string location = "Student Union Building";
-            DateTime eventDate = DateTime.UtcNow.AddDays(7);
-
-            // Act
-            var result = await eventService.CreateEventAsync(title, description, location, eventDate);
-
-            // Assert
-            Assert.True(result.Success);
-
-            var db = await database.GetConnectionAsync();
-            var createdEvent = await db.Table<Event>().FirstOrDefaultAsync(e => e.Title == title);
-
-            Assert.NotNull(createdEvent);
-            Assert.Equal(location, createdEvent.Location);
-
-            // Cleanup
-            await db.DeleteAsync(createdEvent);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new List<Event>())
+            });
         }
+    }
+
+    [Fact]
+    public async Task GetAllEventsAsync_ReturnsEventsList()
+    {
+        var handler = new MockHttpMessageHandler();
+        var httpClient = new HttpClient(handler) { BaseAddress = new Uri("http://localhost:5007") };
+        var eventService = new EventService(httpClient);
+
+        var events = await eventService.GetAllEventsAsync();
+
+        Assert.NotNull(events);
     }
 }

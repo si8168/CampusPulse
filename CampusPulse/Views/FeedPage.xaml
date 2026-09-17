@@ -5,18 +5,110 @@
              xmlns:viewModels="clr-namespace:CampusPulse.ViewModels"
              x:Class="CampusPulse.Views.FeedPage"
              x:DataType="viewModels:FeedViewModel"
-             BackgroundColor="{StaticResource OffBlack}"
+             Background="{StaticResource DarkBackgroundGradient}"
              Title="Feed">
 
-    <Grid Padding="15" RowDefinitions="Auto,Auto,*">
-        <Button Grid.Row="0"
-                Text="Create Post"
-                HorizontalOptions="End"
+    <Grid Padding="15" RowDefinitions="Auto,Auto,Auto,Auto,*">
+        <Border Grid.Row="0"
+                Padding="3"
                 BackgroundColor="{StaticResource PrimaryDark}"
-                TextColor="{StaticResource PrimaryDarkText}"
-                Clicked="OnCreatePostClicked" />
+                Stroke="{StaticResource SecondaryBlue}">
+            <Grid ColumnDefinitions="*,*"
+                  ColumnSpacing="3">
+                <Button Text="All Posts"
+                        Style="{StaticResource GhostButtonStyle}"
+                        Clicked="OnAllPostsClicked">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button"
+                                     Binding="{Binding IsAllFeed}"
+                                     Value="True">
+                            <Setter Property="BackgroundColor" Value="{StaticResource PrimaryBlue}" />
+                            <Setter Property="TextColor" Value="{StaticResource PrimaryDark}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button Grid.Column="1"
+                        Text="Following"
+                        Style="{StaticResource GhostButtonStyle}"
+                        Clicked="OnFollowingPostsClicked">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button"
+                                     Binding="{Binding IsFollowingFeed}"
+                                     Value="True">
+                            <Setter Property="BackgroundColor" Value="{StaticResource PrimaryBlue}" />
+                            <Setter Property="TextColor" Value="{StaticResource PrimaryDark}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+            </Grid>
+        </Border>
 
-        <Border Grid.Row="1"
+        <Grid Grid.Row="1"
+              Margin="0,10,0,0"
+              ColumnDefinitions="*,Auto"
+              ColumnSpacing="10">
+            <Button Text="{Binding CategoryMenuButtonText}"
+                    HorizontalOptions="Start"
+                    Style="{StaticResource GhostButtonStyle}"
+                    IsVisible="{Binding IsFollowingFeed}"
+                    Clicked="OnCategoryMenuClicked" />
+            <Button Grid.Column="1"
+                    Text="Create Post"
+                    HorizontalOptions="End"
+                    BackgroundColor="{StaticResource PrimaryBlue}"
+                    TextColor="{StaticResource PrimaryDark}"
+                    Clicked="OnCreatePostClicked" />
+        </Grid>
+
+        <Border Grid.Row="2"
+                Margin="0,10,0,0"
+                Padding="12"
+                IsVisible="{Binding IsCategoryMenuVisible}"
+                Background="{StaticResource PanelGradient}"
+                Stroke="{StaticResource SecondaryBlue}">
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Follow categories"
+                       FontSize="16"
+                       FontAttributes="Bold"
+                       TextColor="{StaticResource LightAccent}" />
+                <Label Text="Choose which categories appear in your Following feed."
+                       FontSize="12"
+                       TextColor="{StaticResource SecondaryBlue}" />
+                <VerticalStackLayout Spacing="6"
+                                     BindableLayout.ItemsSource="{Binding Categories}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="viewModels:FeedCategoryItemViewModel">
+                            <Grid Padding="4,2"
+                                  ColumnDefinitions="*,Auto"
+                                  ColumnSpacing="10">
+                                <Label Text="{Binding Name}"
+                                       VerticalOptions="Center"
+                                       TextColor="{StaticResource LightAccent}" />
+                                <Button Grid.Column="1"
+                                        Text="{Binding FollowButtonText}"
+                                        CommandParameter="{Binding CategoryId}"
+                                        IsEnabled="{Binding CanToggle}"
+                                        MinimumHeightRequest="36"
+                                        Padding="12,6"
+                                        Style="{StaticResource GhostButtonStyle}"
+                                        Clicked="OnCategoryFollowClicked">
+                                    <Button.Triggers>
+                                        <DataTrigger TargetType="Button"
+                                                     Binding="{Binding IsFollowed}"
+                                                     Value="True">
+                                            <Setter Property="BackgroundColor" Value="{StaticResource SecondaryBlue}" />
+                                            <Setter Property="TextColor" Value="{StaticResource PrimaryDark}" />
+                                        </DataTrigger>
+                                    </Button.Triggers>
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </Border>
+
+        <Border Grid.Row="3"
                 Margin="0,10,0,0"
                 Style="{StaticResource DarkSearchBarContainerStyle}">
             <controls:DarkSearchBar Placeholder="Search by title, description, date or user"
@@ -24,19 +116,20 @@
                                     Text="{Binding SearchText, Mode=TwoWay}" />
         </Border>
 
-        <CollectionView Grid.Row="2"
+        <CollectionView Grid.Row="4"
                         Margin="0,10,0,0"
-                        ItemsSource="{Binding Posts}">
+                        ItemsSource="{Binding Posts}"
+                        SelectionMode="None">
             <CollectionView.EmptyView>
-                <Label Text="No posts found."
-                       TextColor="{StaticResource White}" />
+                <Label Text="{Binding EmptyMessage}"
+                       TextColor="{StaticResource LightAccent}" />
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="viewModels:FeedPostItemViewModel">
                     <Border Margin="0,5"
                             Padding="15"
-                            BackgroundColor="{StaticResource Gray900}"
-                            Stroke="{StaticResource Gray600}"
+                            Background="{StaticResource PanelGradient}"
+                            Stroke="{StaticResource PrimaryBlue}"
                             StrokeThickness="1">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="12" />
@@ -44,55 +137,68 @@
 
                         <Grid>
                             <VerticalStackLayout Spacing="8">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <Label Text="{Binding DisplayTitle}"
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="{Binding DisplayTitle}"
                                        FontSize="18"
                                        FontAttributes="Bold"
-                                       TextColor="{StaticResource White}"
+                                       TextColor="{StaticResource LightAccent}"
                                        VerticalOptions="Center" />
-                                <Button Grid.Column="1"
+                                    <Button Grid.Column="1"
                                         Text="..."
                                         Padding="0"
                                         BackgroundColor="Transparent"
-                                        TextColor="{StaticResource White}"
+                                        TextColor="{StaticResource LightAccent}"
                                         Clicked="OnPostMenuClicked" />
-                            </Grid>
-                            <Label Text="{Binding DisplayDescription}"
-                                   TextColor="{StaticResource White}" />
-                            <Label Text="{Binding AuthorDisplayName, StringFormat='Posted by {0}'}"
+                                </Grid>
+                                <Border Padding="10,4"
+                                    HorizontalOptions="Start"
+                                    BackgroundColor="{StaticResource PrimaryDark}"
+                                    Stroke="{StaticResource PrimaryBlue}"
+                                    StrokeThickness="1">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="10" />
+                                    </Border.StrokeShape>
+                                    <Label Text="{Binding Post.Category, StringFormat='Category: {0}'}"
+                                       FontSize="12"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource LightAccent}" />
+                                </Border>
+                                <Label Text="{Binding DisplayDescription}"
+                                   TextColor="{StaticResource LightAccent}" />
+                                <Label Text="{Binding AuthorDisplayName, StringFormat='Posted by {0}'}"
                                    FontSize="12"
-                                   TextColor="{StaticResource Gray300}" />
-                            <Label Text="{Binding Post.CreatedDate, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}"
+                                   TextColor="{StaticResource SecondaryBlue}" />
+                                <Label Text="{Binding Post.CreatedDate, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}"
                                    FontSize="12"
-                                   TextColor="{StaticResource Gray300}" />
-                            <Label Text="{Binding Post.UpdatedDate, StringFormat='Modified: {0:dd MMM yyyy HH:mm}'}"
+                                   TextColor="{StaticResource SecondaryBlue}" />
+                                <Label Text="{Binding Post.UpdatedDate, StringFormat='Modified: {0:dd MMM yyyy HH:mm}'}"
                                    FontSize="12"
-                                   TextColor="{StaticResource Gray300}" />
+                                   TextColor="{StaticResource SecondaryBlue}" />
 
-                            <Grid ColumnDefinitions="*,*"
+                                <Grid ColumnDefinitions="*,*"
                                   ColumnSpacing="8">
-                                <Button Text="{Binding LikeButtonText}"
+                                    <Button Text="{Binding LikeButtonText}"
                                         CommandParameter="{Binding Post.PostId}"
-                                        BackgroundColor="{StaticResource Gray950}"
-                                        BorderColor="{StaticResource Gray600}"
+                                        BackgroundColor="{StaticResource PrimaryDark}"
+                                        BorderColor="{StaticResource SecondaryBlue}"
                                         BorderWidth="1"
-                                        TextColor="{StaticResource PrimaryDark}"
+                                        TextColor="{StaticResource LightAccent}"
                                         Clicked="OnLikePostClicked" />
-                                <Button Grid.Column="1"
+                                    <Button Grid.Column="1"
                                         Text="{Binding CommentCountText}"
                                         CommandParameter="{Binding Post.PostId}"
-                                        BackgroundColor="{StaticResource Gray950}"
-                                        BorderColor="{StaticResource Gray600}"
+                                        BackgroundColor="{StaticResource PrimaryDark}"
+                                        BorderColor="{StaticResource SecondaryBlue}"
                                         BorderWidth="1"
-                                        TextColor="{StaticResource White}"
+                                        TextColor="{StaticResource LightAccent}"
                                         Clicked="OnViewPostClicked" />
-                            </Grid>
+                                </Grid>
 
-                            <Button Text="View Post"
+                                <Button Text="View Post"
                                     CommandParameter="{Binding Post.PostId}"
                                     HorizontalOptions="Fill"
-                                    BackgroundColor="{StaticResource PrimaryDark}"
-                                    TextColor="{StaticResource PrimaryDarkText}"
+                                    BackgroundColor="{StaticResource PrimaryBlue}"
+                                    TextColor="{StaticResource PrimaryDark}"
                                     Clicked="OnViewPostClicked" />
                             </VerticalStackLayout>
 
@@ -103,8 +209,8 @@
                                     VerticalOptions="Start"
                                     ZIndex="1"
                                     IsVisible="False"
-                                    BackgroundColor="{StaticResource Gray950}"
-                                    Stroke="{StaticResource Gray600}">
+                                    BackgroundColor="{StaticResource PrimaryDark}"
+                                    Stroke="{StaticResource SecondaryBlue}">
                                 <Border.StrokeShape>
                                     <RoundRectangle CornerRadius="8" />
                                 </Border.StrokeShape>

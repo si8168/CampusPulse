@@ -19,6 +19,26 @@ public partial class FeedPage : ContentPage
         await _viewModel.LoadPostsAsync();
     }
 
+    private void OnAllPostsClicked(object sender, EventArgs e) =>
+        _viewModel.ShowAllPosts();
+
+    private void OnFollowingPostsClicked(object sender, EventArgs e) =>
+        _viewModel.ShowFollowingPosts();
+
+    private void OnCategoryMenuClicked(object sender, EventArgs e) =>
+        _viewModel.ToggleCategoryMenu();
+
+    private async void OnCategoryFollowClicked(object sender, EventArgs e)
+    {
+        var categoryId = GetCategoryId(sender);
+        if (categoryId <= 0)
+            return;
+
+        var result = await _viewModel.ToggleCategoryFollowAsync(categoryId);
+        if (!result.Success && !string.IsNullOrWhiteSpace(result.Message))
+            await DisplayAlert("Unable to Update Categories", result.Message, "OK");
+    }
+
     private async void OnEditPostClicked(object sender, EventArgs e) =>
         await NavigateToPostPageAsync(sender, nameof(EditPostPage));
 
@@ -77,6 +97,12 @@ public partial class FeedPage : ContentPage
     private static int GetPostId(object sender) => sender switch
     {
         Button { CommandParameter: int postId } => postId,
+        _ => 0
+    };
+
+    private static int GetCategoryId(object sender) => sender switch
+    {
+        Button { CommandParameter: int categoryId } => categoryId,
         _ => 0
     };
 }

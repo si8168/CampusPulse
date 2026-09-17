@@ -1,4 +1,5 @@
 ﻿using CampusPulse.Controls;
+using CampusPulse.Configuration;
 using CampusPulse.Services;
 using CampusPulse.Views;
 using CampusPulse.ViewModels;
@@ -17,6 +18,14 @@ public static class MauiProgram
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+            })
+            .ConfigureMauiHandlers(handlers =>
+            {
+#if ANDROID
+                handlers.AddHandler(
+                    typeof(Shell),
+                    typeof(Platforms.Android.CompactShellRenderer));
+#endif
             });
 
         SearchBarHandler.Mapper.AppendToMapping(
@@ -24,15 +33,35 @@ public static class MauiProgram
             (handler, view) =>
             {
                 if (view is DarkSearchBar && handler is SearchBarHandler searchBarHandler)
-                    DarkSearchBar.ApplySearchIconColor(searchBarHandler);
+                    DarkSearchBar.ApplySearchIconColor(searchBarHandler, (DarkSearchBar)view);
             });
 
         // Register Database Singleton
         builder.Services.AddSingleton<AppDatabase>();
 
+        // Register the shared REST API client with an explicit timeout.
+        builder.Services.AddSingleton(sp =>
+        {
+#if ANDROID && DEBUG
+            var handler = new HttpClientHandler
+            {
+                ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+            };
+            var client = new HttpClient(handler);
+#else
+            var client = new HttpClient();
+#endif
+            client.BaseAddress = new Uri(ApiConfiguration.BaseUrl);
+
+            // Prevent Android ANR freezes by failing fast on network delays
+            client.Timeout = TimeSpan.FromSeconds(10);
+            return client;
+        });
+
         // Register Services
         builder.Services.AddSingleton<AuthService>();
         builder.Services.AddSingleton<PostService>();
+        builder.Services.AddSingleton<CategoryService>();
         builder.Services.AddSingleton<EventService>();
         builder.Services.AddSingleton<ModerationService>();
 
@@ -54,11 +83,17 @@ public static class MauiProgram
         builder.Services.AddTransient<ReportPostPage>();
         builder.Services.AddTransient<ReportPostViewModel>();
         builder.Services.AddTransient<EventsPage>();
+        builder.Services.AddTransient<EventDetailPage>();
+        builder.Services.AddTransient<EventDetailViewModel>();
         builder.Services.AddTransient<EventsViewModel>();
         builder.Services.AddTransient<RegisterViewModel>();
         builder.Services.AddTransient<RegisterPage>();
         builder.Services.AddTransient<ProfileViewModel>();
         builder.Services.AddTransient<ProfilePage>();
+        builder.Services.AddTransient<AdminDashboardViewModel>();
+        builder.Services.AddTransient<AdminDashboardPage>();
+        builder.Services.AddTransient<AdminModerationViewModel>();
+        builder.Services.AddTransient<AdminModerationPage>();
 
         return builder.Build();
     }

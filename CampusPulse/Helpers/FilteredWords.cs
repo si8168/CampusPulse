@@ -208,6 +208,7 @@ public static class FilteredWords
             "rimjob",
             "rimjobs",
             "send nudes",
+            "sex",
             "show me your tits",
             "skank",
             "skanks",

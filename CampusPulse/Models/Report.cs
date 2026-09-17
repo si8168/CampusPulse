@@ -6,6 +6,7 @@ public class Report
 {
     public const string PostTargetType = "Post";
     public const string CommentTargetType = "Comment";
+    public const string UserTargetType = "User";
     public const string PendingStatus = "Pending";
     public const int MaximumReasonLength = 1000;
 

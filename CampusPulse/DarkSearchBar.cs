@@ -1,10 +1,13 @@
 using Microsoft.Maui.Handlers;
+using Microsoft.Maui.Platform;
 
 namespace CampusPulse.Controls;
 
 public class DarkSearchBar : SearchBar
 {
-    internal static void ApplySearchIconColor(SearchBarHandler handler)
+    internal static void ApplySearchIconColor(
+        SearchBarHandler handler,
+        DarkSearchBar searchBar)
     {
 #if ANDROID
         var searchView = handler.PlatformView;
@@ -22,20 +25,19 @@ public class DarkSearchBar : SearchBar
 
         var searchIcon = searchView.FindViewById<Android.Widget.ImageView>(searchIconId);
         var drawable = searchIcon?.Drawable?.Mutate();
-        drawable?.SetTint(Android.Graphics.Color.White);
+        drawable?.SetTint(searchBar.TextColor.ToPlatform());
         searchIcon?.SetImageDrawable(drawable);
 #elif IOS || MACCATALYST
         if (handler.PlatformView.SearchTextField.LeftView is UIKit.UIImageView searchIcon)
         {
             searchIcon.Image = searchIcon.Image?.ImageWithRenderingMode(
                 UIKit.UIImageRenderingMode.AlwaysTemplate);
-            searchIcon.TintColor = UIKit.UIColor.White;
+            searchIcon.TintColor = searchBar.TextColor.ToPlatform();
         }
 #elif WINDOWS
         if (handler.PlatformView.QueryIcon is Microsoft.UI.Xaml.Controls.IconElement searchIcon)
         {
-            searchIcon.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
-                Microsoft.UI.Colors.White);
+            searchIcon.Foreground = searchBar.TextColor.ToPlatform();
         }
 #endif
     }

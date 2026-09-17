@@ -1,19 +1,20 @@
+using System.Net.Http.Json;
 using CampusPulse.Models;
-using CampusPulse.Helpers;
+using CampusPulse.Shared.Contracts;
 
 namespace CampusPulse.Services;
 
 public class AuthService
 {
-    private readonly AppDatabase _database;
+    private readonly HttpClient _httpClient;
 
-    public User CurrentUser { get; private set; }
+    public User? CurrentUser { get; private set; }
     public bool IsLoggedIn => CurrentUser != null;
     public bool IsAdmin => CurrentUser?.Role?.Equals("Admin", StringComparison.OrdinalIgnoreCase) ?? false;
 
-    public AuthService(AppDatabase database)
+    public AuthService(HttpClient httpClient)
     {
-        _database = database;
+        _httpClient = httpClient;
     }
 
     public async Task<(bool Success, string Message)> RegisterAsync(string displayName, string email, string password)
@@ -24,25 +25,33 @@ public class AuthService
         if (password.Length < 6)
             return (false, "Password must be at least 6 characters long.");
 
-        var db = await _database.GetConnectionAsync();
-        var existingUser = await db.Table<User>().FirstOrDefaultAsync(u => u.Email.ToLower() == email.ToLower());
-
-        if (existingUser != null)
-            return (false, "An account with this email already exists.");
-
-        var newUser = new User
+        var request = new RegisterRequest
         {
             DisplayName = displayName.Trim(),
             Email = email.Trim().ToLower(),
-            PasswordHash = PasswordHasher.HashPassword(password),
-            Role = "Student",
-            IsActive = true,
-            CreatedDate = DateTime.UtcNow
+            Password = password
         };
 
-        await db.InsertAsync(newUser);
-        CurrentUser = newUser;
-        return (true, "Registration successful.");
+        try
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/users/register", request);
+            if (response.IsSuccessStatusCode)
+            {
+                var createdUser = await response.Content.ReadFromJsonAsync<User>();
+                if (createdUser is null)
+                    return (false, "Registration failed: the server returned an invalid response.");
+
+                CurrentUser = createdUser;
+                return (true, "Registration successful.");
+            }
+
+            var error = await response.Content.ReadAsStringAsync();
+            return (false, string.IsNullOrWhiteSpace(error) ? "Registration failed." : error);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Connection error: {ex.Message}");
+        }
     }
 
     public async Task<(bool Success, string Message)> LoginAsync(string email, string password)
@@ -50,20 +59,66 @@ public class AuthService
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             return (false, "Please provide both email and password.");
 
-        var db = await _database.GetConnectionAsync();
-        var user = await db.Table<User>().FirstOrDefaultAsync(u => u.Email.ToLower() == email.ToLower());
+        try
+        {
+            var loginRequest = new LoginRequest
+            {
+                Email = email.Trim().ToLower(),
+                Password = password
+            };
+            var response = await _httpClient.PostAsJsonAsync("api/users/login", loginRequest);
 
-        if (user == null)
-            return (false, "Invalid credentials.");
+            if (response.IsSuccessStatusCode)
+            {
+                var user = await response.Content.ReadFromJsonAsync<User>();
+                CurrentUser = user;
+                return (true, "Login successful.");
+            }
 
-        if (!user.IsActive)
-            return (false, "This account has been deactivated.");
+            var error = await response.Content.ReadAsStringAsync();
+            return (false, string.IsNullOrWhiteSpace(error) ? "Invalid credentials." : error);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Connection error: {ex.Message}");
+        }
+    }
 
-        if (!PasswordHasher.VerifyPassword(password, user.PasswordHash))
-            return (false, "Invalid credentials.");
+    public async Task<(bool Success, string Message)> ChangePasswordAsync(
+        string currentPassword,
+        string newPassword)
+    {
+        if (CurrentUser is null)
+            return (false, "You must be signed in to change your password.");
 
-        CurrentUser = user;
-        return (true, "Login successful.");
+        if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword))
+            return (false, "Current and new passwords are required.");
+
+        if (newPassword.Length < 6)
+            return (false, "New password must be at least 6 characters long.");
+
+        try
+        {
+            var request = new ChangePasswordRequest
+            {
+                CurrentPassword = currentPassword,
+                NewPassword = newPassword
+            };
+
+            var response = await _httpClient.PutAsJsonAsync(
+                $"api/users/{CurrentUser.UserId}/password",
+                request);
+
+            if (response.IsSuccessStatusCode)
+                return (true, "Password changed successfully!");
+
+            var error = await response.Content.ReadAsStringAsync();
+            return (false, string.IsNullOrWhiteSpace(error) ? "Password change failed." : error);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Connection error: {ex.Message}");
+        }
     }
 
     public void Logout()

@@ -3,6 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:CampusPulse.ViewModels"
              x:Class="CampusPulse.Views.RegisterPage"
+             x:DataType="viewmodels:RegisterViewModel"
+             Background="{StaticResource DarkBackgroundGradient}"
+             Shell.FlyoutBehavior="Disabled"
+             Shell.NavBarIsVisible="False"
              Title="Register">
 
     <ScrollView>
@@ -12,12 +16,12 @@
                    FontSize="28" 
                    FontAttributes="Bold" 
                    HorizontalOptions="Center" 
-                   TextColor="#1F4E78" />
+                   TextColor="{StaticResource LightAccent}" />
 
             <Label Text="Join CampusPulse today" 
                    FontSize="15" 
                    HorizontalOptions="Center" 
-                   TextColor="Gray" />
+                   TextColor="{StaticResource SecondaryBlue}" />
 
             <Entry Placeholder="Full / Display Name" 
                    Text="{Binding DisplayName}" />
@@ -34,16 +38,22 @@
                    Text="{Binding ConfirmPassword}" 
                    IsPassword="True" />
 
+            <Label Text="{Binding ErrorMessage}"
+                   IsVisible="{Binding HasError}"
+                   TextColor="{StaticResource LightAccent}"
+                   HorizontalTextAlignment="Center" />
+
             <Button Text="Register" 
                     Command="{Binding RegisterCommand}" 
-                    BackgroundColor="#1F4E78" 
-                    TextColor="White" 
+                    IsEnabled="{Binding IsNotBusy}"
+                    BackgroundColor="{StaticResource PrimaryBlue}"
+                    TextColor="{StaticResource PrimaryDark}"
                     CornerRadius="8" />
 
             <Button Text="Already have an account? Sign In" 
                     Command="{Binding NavigateToLoginCommand}" 
-                    BackgroundColor="Transparent" 
-                    TextColor="#1F4E78" />
+                    IsEnabled="{Binding IsNotBusy}"
+                    Style="{StaticResource GhostButtonStyle}" />
 
             <ActivityIndicator IsRunning="{Binding IsBusy}" 
                                IsVisible="{Binding IsBusy}" 

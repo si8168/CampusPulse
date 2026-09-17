@@ -1,0 +1,5 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+	<!-- The development API can be hosted at a changing private Wi-Fi address. -->
+	<base-config cleartextTrafficPermitted="true" />
+</network-security-config>

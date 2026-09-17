@@ -1,27 +1,13 @@
-using System.Security.Cryptography;
-using System.Text;
-
 namespace CampusPulse.Helpers;
 
 public static class PasswordHasher
 {
-    public static string HashPassword(string password)
-    {
-        if (string.IsNullOrWhiteSpace(password))
-            return string.Empty;
+    public static string HashPassword(string password) =>
+        Shared.Security.PasswordHasher.HashPassword(password);
 
-        using var sha256 = SHA256.Create();
-        var bytes = Encoding.UTF8.GetBytes(password);
-        var hash = sha256.ComputeHash(bytes);
-        return Convert.ToBase64String(hash);
-    }
+    public static bool VerifyPassword(string password, string storedHash) =>
+        Shared.Security.PasswordHasher.VerifyPassword(password, storedHash);
 
-    public static bool VerifyPassword(string password, string hashedPassword)
-    {
-        if (string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(hashedPassword))
-            return false;
-
-        var hashOfInput = HashPassword(password);
-        return hashOfInput == hashedPassword;
-    }
+    public static bool NeedsRehash(string storedHash) =>
+        Shared.Security.PasswordHasher.NeedsRehash(storedHash);
 }

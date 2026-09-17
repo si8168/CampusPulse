@@ -81,10 +81,6 @@ public partial class AdminModerationViewModel : ObservableObject
 
             _allReports.AddRange(reports);
 
-            // UPDATE: Fetch reports via API instead of local SQLite service
-            var apiReports = await _httpClient.GetFromJsonAsync<List<Report>>("api/moderation/reports") ?? [];
-            _allReports.AddRange(apiReports);
-
             ApplyReportFilter();
             SelectedReport = Reports.FirstOrDefault(report => report.ReportId == selectedReportId);
 

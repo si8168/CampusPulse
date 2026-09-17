@@ -36,6 +36,13 @@ public sealed class UserResponse
     public DateTime CreatedDate { get; set; }
 }
 
+public sealed class AuthSessionResponse
+{
+    public string AccessToken { get; set; } = string.Empty;
+    public DateTime ExpiresAt { get; set; }
+    public UserResponse User { get; set; } = new();
+}
+
 public sealed class CreateReportRequest
 {
     public int ReportedByUserId { get; set; }

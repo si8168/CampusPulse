@@ -5,6 +5,13 @@
 
 # dotenv files
 .env
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Cloudflare Workers local state and SQLite exports
+.wrangler/
+campuspulse-d1.sql
 
 # User-specific files
 *.rsuser

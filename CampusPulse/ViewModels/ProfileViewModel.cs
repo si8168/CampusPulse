@@ -141,9 +141,9 @@ public partial class ProfileViewModel : ObservableObject
             return;
         }
 
-        if (NewPassword.Length < 6)
+        if (NewPassword.Length < 8)
         {
-            PasswordStatusMessage = "New password must be at least 6 characters.";
+            PasswordStatusMessage = "New password must be at least 8 characters.";
             return;
         }
 

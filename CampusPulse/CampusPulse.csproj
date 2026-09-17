@@ -31,7 +31,10 @@
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(TargetFramework)' == 'net9.0-android'">
-		<RuntimeIdentifiers>android-arm64;android-arm</RuntimeIdentifiers>
+		<!-- Keep physical-device ARM builds and support the x64 Android emulator. -->
+		<RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
+		<!-- Avoid stale/missing Fast Deployment assemblies crashing Debug builds. -->
+		<EmbedAssembliesIntoApk Condition="'$(Configuration)' == 'Debug'">true</EmbedAssembliesIntoApk>
 	</PropertyGroup>
 
 	<ItemGroup>

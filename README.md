@@ -2,6 +2,11 @@
 
 Deliver a functional, secure, and role-guarded .NET MAUI CampusPulse application featuring an integrated ASP.NET Core API backend, SQLite database persistence, interactive campus posts and event management, and administrative moderation controls.
 
+> **Cloudflare deployment:** A Cloudflare Worker + D1 replacement API is
+> available in `CampusPulse.Worker`. Follow [CLOUDFLARE_SETUP.md](CLOUDFLARE_SETUP.md)
+> to create the D1 database, add the signing secret, deploy the Worker, and
+> connect MAUI release builds.
+
 ---
 
 ### 📋 Core Objectives & Task Ownership

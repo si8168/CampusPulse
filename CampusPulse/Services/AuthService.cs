@@ -1,4 +1,6 @@
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
+using System.Text.Json;
 using CampusPulse.Models;
 using CampusPulse.Shared.Contracts;
 
@@ -7,6 +9,7 @@ namespace CampusPulse.Services;
 public class AuthService
 {
     private readonly HttpClient _httpClient;
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public User? CurrentUser { get; private set; }
     public bool IsLoggedIn => CurrentUser != null;
@@ -22,8 +25,8 @@ public class AuthService
         if (string.IsNullOrWhiteSpace(displayName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             return (false, "All fields are required.");
 
-        if (password.Length < 6)
-            return (false, "Password must be at least 6 characters long.");
+        if (password.Length < 8)
+            return (false, "Password must be at least 8 characters long.");
 
         var request = new RegisterRequest
         {
@@ -37,7 +40,7 @@ public class AuthService
             var response = await _httpClient.PostAsJsonAsync("api/users/register", request);
             if (response.IsSuccessStatusCode)
             {
-                var createdUser = await response.Content.ReadFromJsonAsync<User>();
+                var createdUser = await ReadAuthenticatedUserAsync(response);
                 if (createdUser is null)
                     return (false, "Registration failed: the server returned an invalid response.");
 
@@ -70,7 +73,10 @@ public class AuthService
 
             if (response.IsSuccessStatusCode)
             {
-                var user = await response.Content.ReadFromJsonAsync<User>();
+                var user = await ReadAuthenticatedUserAsync(response);
+                if (user is null)
+                    return (false, "Login failed: the server returned an invalid response.");
+
                 CurrentUser = user;
                 return (true, "Login successful.");
             }
@@ -94,8 +100,8 @@ public class AuthService
         if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword))
             return (false, "Current and new passwords are required.");
 
-        if (newPassword.Length < 6)
-            return (false, "New password must be at least 6 characters long.");
+        if (newPassword.Length < 8)
+            return (false, "New password must be at least 8 characters long.");
 
         try
         {
@@ -124,10 +130,46 @@ public class AuthService
     public void Logout()
     {
         CurrentUser = null;
+        if (_httpClient is not null)
+            _httpClient.DefaultRequestHeaders.Authorization = null;
     }
 
     public void SetCurrentUserForTesting(User user)
     {
         CurrentUser = user;
     }
+
+    private async Task<User?> ReadAuthenticatedUserAsync(HttpResponseMessage response)
+    {
+        var payload = await response.Content.ReadAsStringAsync();
+        if (string.IsNullOrWhiteSpace(payload))
+            return null;
+
+        using var document = JsonDocument.Parse(payload);
+        if (document.RootElement.TryGetProperty("accessToken", out _))
+        {
+            var session = JsonSerializer.Deserialize<AuthSessionResponse>(payload, JsonOptions);
+            if (session is null || string.IsNullOrWhiteSpace(session.AccessToken))
+                return null;
+
+            _httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", session.AccessToken);
+            return ToUser(session.User);
+        }
+
+        // Keep debug builds compatible with the original local ASP.NET API,
+        // which returns a bare user object and does not issue a token.
+        return JsonSerializer.Deserialize<User>(payload, JsonOptions);
+    }
+
+    private static User ToUser(UserResponse response) => new()
+    {
+        UserId = response.UserId,
+        DisplayName = response.DisplayName,
+        Email = response.Email,
+        Role = response.Role,
+        IsActive = response.IsActive,
+        IsRestricted = response.IsRestricted,
+        CreatedDate = response.CreatedDate
+    };
 }

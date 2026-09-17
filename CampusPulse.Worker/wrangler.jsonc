@@ -1,0 +1,26 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "campuspulse-api",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-09-16",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"workers_dev": true,
+	"vars": {
+		"JWT_ISSUER": "campuspulse-api",
+		"JWT_AUDIENCE": "campuspulse-mobile",
+		"ACCESS_TOKEN_TTL_SECONDS": "3600"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "campuspulse",
+			"database_id": "958ba57a-94de-4ba1-8f5d-f01e0e9637c6",
+			"migrations_dir": "migrations"
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
+}
